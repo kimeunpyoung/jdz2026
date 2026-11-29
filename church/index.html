@@ -448,6 +448,7 @@ function normalize(s){
   if(!s.settings.h26v){const VAR=['가리비미역국','소고기미역국','콩나물비빔밥','멸치땅콩볶음','열무시래기된장국'],nm=n=>Object.keys(s.dishes).find(i=>s.dishes[i].name===n);
     for(const id in b.dishes)if(VAR.includes(b.dishes[id].name)&&!nm(b.dishes[id].name))s.dishes[s.dishes[id]?'v'+id:id]=b.dishes[id];
     [['2026-08-23','미역국','가리비미역국'],['2026-09-20','미역국','소고기미역국'],['2026-09-13','콩나물밥','콩나물비빔밥'],['2026-09-06','멸치볶음','멸치땅콩볶음'],['2026-05-24','멸치볶음','멸치땅콩볶음'],['2026-07-05','시래기된장국','열무시래기된장국']].forEach(([d,a,c])=>{const w=s.weeks[d],x=nm(a),y=nm(c);if(w&&w.hist&&x&&y&&Array.isArray(w.dishes)&&w.dishes.includes(x)&&!w.dishes.includes(y))w.dishes=w.dishes.map(i=>i===x?y:i)});s.settings.h26v=1}
+  if(!s.settings.h26w){const nm=n=>Object.keys(s.dishes).filter(i=>s.dishes[i].name===n);[['김치','배추김치'],['밥','쌀밥']].forEach(([a,c])=>{const to=nm(c)[0];if(to)nm(a).forEach(x=>{if(!s.dishes[x].auto)return;for(const d in s.weeks){const w=s.weeks[d];if(Array.isArray(w.dishes)&&w.dishes.includes(x))w.dishes=[...new Set(w.dishes.map(i=>i===x?to:i))]}delete s.dishes[x]})});s.settings.h26w=1}
   if(!s.settings.h26t){for(const k in b.ings)if(!s.ings[k])s.ings[k]=b.ings[k];const g=s.ings;if(g.garlic&&g.garlic.cat==='채소')g.garlic.cat='양념';if(g.sesameseed?.name==='참깨')g.sesameseed.name='볶은참깨';if(g.fishsauce?.name==='액젓')g.fishsauce.name='멸치액젓';s.settings.h26t=1}
   if(!s.settings.h26s){for(const k in b.ings)if(!s.ings[k])s.ings[k]=b.ings[k];s.settings.h26s=1}
   if(!s.settings.h26r){for(const id in s.dishes){const d=s.dishes[id];if(!Object.keys(d.ing||{}).length){const g=guessDish(d.name,s.ings);if(Object.keys(g.ing).length){d.ing=g.ing;d.auto=true}}}s.settings.h26r=1}
@@ -505,13 +506,16 @@ function totals(pred){
 }
 
 // 그 메뉴를 d 이전 1년 동안 언제·몇 번 했는지
+// 줄여 부르는 이름 → 등록된 메뉴
+const NAME_ALIAS={'김치':'배추김치','밥':'쌀밥','흰밥':'쌀밥','공기밥':'쌀밥','오뎅볶음':'어묵볶음','호박나물':'애호박볶음','호박볶음':'애호박볶음','메추리알':'메추리알조림','멸치땅콩':'멸치땅콩볶음','오이지':'오이지무침','미역줄거리':'미역줄기볶음','미역줄기':'미역줄기볶음','돈까스':'돈가스','카레':'카레라이스','짜장':'짜장밥','콩나물':'콩나물무침','숙주':'숙주나물','시금치':'시금치나물','불고기':'소불고기','제육':'제육볶음','단무지':'단무지무침','피클':'오이피클','상추':'상추쌈','양배추':'양배추쌈'};
+const BASE_DISH=['쌀밥','배추김치'];   // 매주 나가는 기본
 // 같은 계열(미역국·된장국·김치국…)은 종류를 합쳐서 센다
 const FAM=[['미역국',/미역국$/],['된장국',/된장국$/],['김치국·찌개',/김치.*(국|찌개)$/],['콩나물국',/콩나물국$/],['무국',/무국$/],['떡국',/^떡.*국$/],['제육·돼지불고기',/제육|돼지.*불고기/],['소불고기',/불고기/],['비빔밥',/비빔밥$/],['잡채',/잡채$/],['멸치볶음',/멸치.*볶음$/],['메추리알',/메추리알/]];
 const famOf=n=>{for(const[k,rx]of FAM)if(rx.test(n))return k;return null};
 const famIds=id=>{const f=S.dishes[id]&&famOf(S.dishes[id].name);return f?Object.keys(S.dishes).filter(i=>famOf(S.dishes[i].name)===f):[id]};
 function dishHist(id,d){const t=pd(d),f=ds(new Date(t.getFullYear()-1,t.getMonth(),t.getDate())),F=famIds(id),L=Object.keys(S.weeks).filter(x=>x<d&&x>=f&&S.weeks[x].dishes.some(i=>F.includes(i))).sort(),last=L.at(-1);
   return{n:L.length,last,fam:S.dishes[id]&&F.length>1?famOf(S.dishes[id].name):null,lastName:last?S.dishes[S.weeks[last].dishes.find(i=>F.includes(i))].name:''}}
-const dhText=(id,d)=>{const h=dishHist(id,d),dt=h.last?md(h.last).replace('월 ','/').replace('일',''):'';return h.fam?(h.n?`${h.fam} 1년간 ${h.n+1}번째 · 최근 ${dt} ${h.lastName}`:`${h.fam} 1년간 처음`):h.n?`최근 ${dt} · 1년간 ${h.n+1}번째`:'1년간 처음'};
+const dhText=(id,d)=>{if(S.dishes[id]&&BASE_DISH.includes(S.dishes[id].name))return'매주 기본';const h=dishHist(id,d),dt=h.last?md(h.last).replace('월 ','/').replace('일',''):'';return h.fam?(h.n?`${h.fam} 1년간 ${h.n+1}번째 · 최근 ${dt} ${h.lastName}`:`${h.fam} 1년간 처음`):h.n?`최근 ${dt} · 1년간 ${h.n+1}번째`:'1년간 처음'};
 const revs=d=>Object.entries(S.reviews[d]||{}).map(([id,r])=>({id,d,...r}));
 const rate=L=>L.length?{n:L.length,a:L.reduce((x,r)=>x+(+r.stars||0),0)/L.length}:null;
 const star=r=>r?`<em class="st">★ ${r.a.toFixed(1)} <small>(${r.n})</small></em>`:'';
@@ -750,9 +754,15 @@ const A={
   logout(){if(!confirm('이 기기에서 로그아웃할까요? 다음에 들어올 때 비밀번호를 다시 넣어야 합니다.'))return;V.role=null;V.asMember=false;localStorage.removeItem('aechan-role');applyRole();V.tab=null;render()},
   // 식단
   addDishName(el){const d=el.dataset.d,inp=document.querySelector(`.dnm[data-d="${d}"]`),name=(inp.value||'').trim().replace(/\s+/g,' ');if(!name)return toast('메뉴 이름을 적어 주세요');
-    const key=x=>x.replace(/\s/g,''),w=getW(d);let id=Object.keys(S.dishes).find(i=>key(S.dishes[i].name)===key(name)),msg;
-    if(!id){const g=guessDish(name,S.ings);id='c'+uid();S.dishes[id]=g;commit('dishes',id);const n=Object.keys(g.ing).map(k=>S.ings[k].name);msg=`새 메뉴 ‘${name}’ 추가 — 분류 ${g.cat}, ${n.length?'재료 추정: '+n.slice(0,4).join('·'):'재료는 비어 있음'}. 이름을 눌러 확인해 주세요`}
-    if(w.dishes.includes(id))return toast('이미 들어 있는 메뉴입니다');w.dishes.push(id);commit('weeks',d);render();toast(msg||`‘${S.dishes[id].name}’ — ${dhText(id,d)}`)},
+    const key=x=>x.replace(/\s/g,''),k=key(name),ids=Object.keys(S.dishes),byName=n=>ids.find(i=>key(S.dishes[i].name)===n);
+    const id=byName(k)||byName(key(NAME_ALIAS[k]||'\u0000'));if(id)return A.addDishId(d,id);
+    const sim=ids.filter(i=>{const n=key(S.dishes[i].name);return n.includes(k)||k.includes(n)}).slice(0,8);
+    if(!sim.length)return A.addDishNew({dataset:{d,name}});
+    dlg(`<h3>‘${esc(name)}’ — 이 중에 있나요?</h3><p class="sub" style="margin-bottom:10px">비슷한 메뉴가 이미 있습니다. 같은 메뉴면 눌러서 넣고, 다른 메뉴면 새로 추가하세요.</p>${sim.map(i=>`<button class="btn sec" style="display:block;width:100%;text-align:left;margin-bottom:6px" data-a="addDishPick" data-d="${d}" data-id="${i}">${esc(S.dishes[i].name)} <span class="sub">${S.dishes[i].cat} · ${dhText(i,d)}</span></button>`).join('')}<div class="row" style="margin-top:10px"><button class="btn sec" data-a="dclose">닫기</button><span class="sp"></span><button class="btn" data-a="addDishNew" data-d="${d}" data-name="${esc(name)}">‘${esc(name)}’ 새 메뉴로 추가</button></div>`)},
+  addDishPick(el){dclose();A.addDishId(el.dataset.d,el.dataset.id)},
+  addDishId(d,id){const w=getW(d);if(w.dishes.includes(id))return toast('이미 들어 있는 메뉴입니다');w.dishes.push(id);commit('weeks',d);render();toast(`‘${S.dishes[id].name}’ — ${dhText(id,d)}`)},
+  addDishNew(el){const d=el.dataset.d,name=el.dataset.name,g=guessDish(name,S.ings),id='c'+uid();S.dishes[id]=g;commit('dishes',id);if($('#dlg').open)dclose();const w=getW(d);w.dishes.push(id);commit('weeks',d);render();
+    const n=Object.keys(g.ing).map(k=>S.ings[k].name);toast(`새 메뉴 ‘${name}’ 추가 — 분류 ${g.cat}, ${n.length?'재료 추정: '+n.slice(0,4).join('·'):'재료는 비어 있음'}. 이름을 눌러 확인해 주세요`)},
   addDish(el){if(!el.value)return;const w=getW(el.dataset.d);if(!w.dishes.includes(el.value))w.dishes.push(el.value);commit('weeks',el.dataset.d);render()},
   rmDish(el){getW(el.dataset.d).dishes.splice(+el.dataset.i,1);commit('weeks',el.dataset.d);render()},
   wServ(el){getW(el.dataset.d).servings=Math.max(0,+el.value||0);commit('weeks',el.dataset.d);render()},
