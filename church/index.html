@@ -599,35 +599,57 @@ VIEW.stats=()=>{
 /* ───────── 관리자: 메뉴추천 ───────── */
 function gapWeeks(id,d,extra){let g=99;const t=pd(d).getTime();const chk=(x,ids)=>{if(x!==d&&ids.includes(id))g=Math.min(g,Math.abs(pd(x).getTime()-t)/6048e5)};for(const x in S.weeks)chk(x,S.weeks[x].dishes);for(const x in extra)chk(x,extra[x].dishes);return g}
 function stockFrac(d){let tot=0,cov=0;for(const k in d.ing){const g=S.ings[k];if(!g)continue;const c=d.ing[k]*eff(g);tot+=c;if(g.stock>0)cov+=c*Math.min(1,g.stock/(d.ing[k]*S.settings.servings/100||1))}return tot?cov/tot:0}
-function recommend(dates,opt){
-  const FQ={};for(const x in S.weeks)if(S.weeks[x].hist)S.weeks[x].dishes.forEach(i=>FQ[i]=(FQ[i]||0)+1);
-  const DR=dishRates(),out={},se=season(pd(dates[0]).getMonth()+1),jan=pd(dates[0]).getMonth()===0;
-  const ilp=dates.length>=3?Math.floor(Math.random()*dates.length):-1;
-  dates.forEach((d,i)=>{let best=null;const one=(jan&&i===0)||i===ilp;
+const MEATRX=/제육|불고기|돈가스|닭|수육|갈비|소세지|두부김치/;
+const isMeat=d=>MEATRX.test(d.name)||['pork','beefs','beefb','chicken','ham'].some(k=>(d.ing||{})[k]>=3);
+const donorOf=d=>offs(d).filter(o=>o.name!=='교회 섬김');
+// 수기 기록에서 실제 식단 구성을 읽어 낸다
+function histStats(){const H=Object.entries(S.weeks).filter(e=>e[1].hist),r={n:H.length,soup:0,ilp:0,sides:{},dm:0,dn:0,ma:[],xa:[],fq:{}};
+  H.forEach(([d,w])=>{const ds=w.dishes.map(i=>S.dishes[i]).filter(Boolean),c={};ds.forEach(x=>c[x.cat]=(c[x.cat]||0)+1);if(c['국'])r.soup++;if(c['일품'])r.ilp++;
+    const k=(c['주찬']||0)+(c['부찬']||0);r.sides[k]=(r.sides[k]||0)+1;const meat=ds.some(isMeat)||ds.some(x=>/김치찌개|육개장|닭개장|갈비|소고기|떡국|만두|카레|짜장/.test(x.name));
+    if(donorOf(d).length){r.dn++;if(meat)r.dm++}(meat?r.ma:r.xa).push(w.hist.amount);w.dishes.forEach(i=>r.fq[i]=(r.fq[i]||0)+1)});
+  const av=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;r.meatAvg=av(r.ma);r.noMeatAvg=av(r.xa);return r}
+function recommend(dates,opt,fixed={}){
+  const HS=histStats(),FQ=HS.fq,DR=dishRates(),out={...fixed},todo=dates.filter(d=>!fixed[d]),se=season(pd(dates[0]).getMonth()+1),jan=pd(dates[0]).getMonth()===0;
+  const idOf=n=>Object.keys(S.dishes).find(i=>S.dishes[i].name===n),RICE=idOf('쌀밥'),KIM=idOf('배추김치');
+  const hasIlp=Object.values(fixed).some(r=>r.ilp),ilpD=!hasIlp&&dates.length>=4&&todo.length?todo[Math.floor(Math.random()*todo.length)]:null;
+  const altK=Math.random()<.3&&todo.length?todo[Math.floor(Math.random()*todo.length)]:null;
+  todo.forEach(d=>{const donors=donorOf(d),meat=opt.meat?.[d]??donors.length>0,ilp=d===ilpD||(jan&&d===dates[0]),nS=ilp?(Math.random()<.5?1:2):(Math.random()<.7?2:3),veg=Math.random()<.4;let best=null;
     for(let t=0;t<40;t++){const tags={},ds=[];let sc=0;
-      const pick=cat=>{let b=null,bs=-1e9,bt=[];for(const id in S.dishes){const x=S.dishes[id];if(x.cat!==cat)continue;const tg=[];let s=Math.random()*3;
+      const pick=ok=>{let b=null,bs=-1e9,bt=[];for(const id in S.dishes){const x=S.dishes[id];if(ds.includes(id)||!ok(x))continue;const tg=[];let s=Math.random()*3;
         if(!x.seasons)s+=1;else if(x.seasons.split(',').includes(se)){s+=3;tg.push('제철')}else s-=7;
-        if(cat!=='밥'&&cat!=='김치'){const g=gapWeeks(id,d,out);if(g<4)s-=8;else if(g>=8){s+=2;if(g<99)tg.push('오랜만')}}
+        if(gapWeeks(id,d,out)<4)s-=8;
+        if(FQ[id]){s+=Math.min(2.5,FQ[id]*.8);tg.push('올해 '+FQ[id]+'회')}
         if(DR[id]){s+=(DR[id].a-3)*1.5;if(DR[id].a>=4)tg.push('호평')}
-        if(FQ[id]){s+=Math.min(2,FQ[id]*.7);if(FQ[id]>=2)tg.push('자주 한 메뉴')}
         const f=stockFrac(x);s+=2*f;if(f>=.5)tg.push('재고 활용');
-        if(jan&&i===0&&x.name==='떡국'){s+=10;tg.push('새해')}
+        if(jan&&d===dates[0]&&x.name==='떡국'){s+=10;tg.push('새해')}
         if(s>bs){bs=s;b=id;bt=tg}}
         if(b){ds.push(b);tags[b]=bt;sc+=bs}return b};
-      if(one){const m=pick('일품');if(m&&!NOSOUP.includes(S.dishes[m].name))pick('국')}else{pick('밥');pick('국');pick('주찬')}
-      pick('부찬');pick('김치');if(opt.dessert)pick('후식');
-      const cost=ds.reduce((a,id)=>a+dishCostEst(S.dishes[id]),0);if(opt.budget&&cost>opt.budget)sc-=(cost-opt.budget)/opt.budget*25;
-      if(!best||sc>best.sc)best={dishes:ds,tags,cost,sc}}
+      const side=x=>x.cat==='부찬';
+      if(ilp){const m=pick(x=>x.cat==='일품');if(m&&!NOSOUP.includes(S.dishes[m].name))pick(x=>x.cat==='국');for(let n=nS;n-->0;)pick(side)}
+      else{pick(x=>x.cat==='국');let n=nS;
+        if(meat){const m=pick(x=>x.cat==='주찬'&&isMeat(x));if(m){tags[m].unshift('고기');n--}}
+        else if(veg){if(pick(x=>x.cat==='주찬'&&!isMeat(x)))n--}
+        while(n-->0)pick(side)}
+      if(opt.dessert)pick(x=>x.cat==='후식');
+      let kim=KIM;if(d===altK){const k=Object.keys(S.dishes).filter(i=>S.dishes[i].cat==='김치'&&i!==KIM&&(!S.dishes[i].seasons||S.dishes[i].seasons.split(',').includes(se)));if(k.length)kim=k[Math.floor(Math.random()*k.length)]}
+      const base=[ilp?null:RICE,kim].filter(Boolean),all=[...ds,...base],cost=all.reduce((a,id)=>a+dishCostEst(S.dishes[id]),0);
+      if(opt.budget&&cost>opt.budget)sc-=(cost-opt.budget)/opt.budget*25;
+      if(!best||sc>best.sc)best={dishes:all,show:ds,base,tags,cost,sc,meat,ilp,donors:donors.map(o=>o.name)}}
     out[d]=best});
   return out;
 }
+const recBudget=()=>V.recOpt.budget??(+S.settings.weekBudget&&+S.settings.servings?Math.round(S.settings.weekBudget/S.settings.servings):S.settings.budget);
 VIEW.rec=()=>{
-  const o=curYm(),su=sundays(o.y,o.m),k=ymKey(o),bud=V.recOpt.budget??S.settings.budget;
-  let h=monthNav()+`<div class="card"><div class="row"><label class="sub">1인 목표 식비 <input class="n" type="number" min="0" step="100" value="${bud}" data-c="recBud"> 원</label><label class="sub"><input type="checkbox" ${V.recOpt.dessert?'checked':''} data-c="recDes"> 후식 포함</label><span class="sp"></span><button class="btn" data-a="recGo">${V.rec?.k===k?'전체 다시 추천':'추천 받기'}</button></div><p class="sub" style="margin-top:8px">제철 여부, 최근 4주 안에 낸 메뉴 피하기, 올해 실제로 해 온 메뉴, 교인 별점, 남은 재고 활용, 목표 식비를 함께 따져 주별 식단을 제안합니다. 한 달에 한 주는 일품요리로 구성합니다. <b>메뉴 이름을 누르면</b> 재료별 단가와 쿠팡 링크(원가 근거)를 볼 수 있습니다.</p></div>`;
+  const o=curYm(),su=sundays(o.y,o.m),k=ymKey(o),bud=recBudget(),H=histStats();
+  let h=monthNav()+`<div class="card"><div class="row"><label class="sub">1인 목표 식비 <input class="n" type="number" min="0" step="100" value="${bud}" data-c="recBud"> 원</label><label class="sub"><input type="checkbox" ${V.recOpt.dessert?'checked':''} data-c="recDes"> 후식 포함</label><span class="sp"></span><button class="btn" data-a="recGo">${V.rec?.k===k?'전체 다시 추천':'추천 받기'}</button></div></div>`;
+  if(H.n){const top=Object.entries(H.fq).filter(e=>S.dishes[e[0]]&&!['김치','밥'].includes(S.dishes[e[0]].cat)).sort((a,b)=>b[1]-a[1]).slice(0,8).map(e=>S.dishes[e[0]].name+' '+e[1]+'회').join(', '),s2=(H.sides[2]||0),s3=(H.sides[3]||0);
+    h+=`<div class="card"><h3>올해 기록 ${H.n}주 분석 → 추천 기준</h3><ul style="padding-left:18px;font-size:.92rem"><li>국은 ${H.soup}주(${Math.round(H.soup/H.n*100)}%)에 있었습니다 → <b>매주 국 1가지</b></li><li>반찬은 2가지인 주가 ${s2}번, 3가지가 ${s3}번 → <b>반찬 2~3가지</b></li><li>쌀밥과 배추김치는 따로 적지 않아도 늘 나갑니다 → <b>기본으로 넣음</b></li><li>일품(비빔밥·떡국·덮밥 등)은 ${H.ilp}주 → <b>한 달에 한 주</b></li><li>섬김이가 있던 ${H.dn}주 중 ${H.dm}주에 고기 메뉴 → <b>섬김이가 있는 주는 고기 반찬 포함</b></li><li>고기 있는 주 평균 지출 ${won(H.meatAvg)}, 없는 주 ${won(H.noMeatAvg)}</li><li>자주 한 메뉴: ${esc(top)}</li></ul><p class="sub" style="margin-top:6px">제철, 최근 4주 안에 낸 메뉴 피하기, 교인 별점, 남은 재고도 함께 반영합니다. 메뉴 이름을 누르면 원가 근거와 쿠팡 링크가 열립니다.</p></div>`}
   if(V.rec?.k!==k)return h+'<p class="empty">‘추천 받기’를 누르면 '+o.m+'월 주별 메뉴를 제안합니다.</p>';
   h+=su.map(d=>{const r=V.rec.w[d],cur=W(d).dishes;if(!r)return'';
-    return `<div class="card"><div class="row"><h3 style="margin:0">${md(d)} 주일</h3><span class="sp"></span><span class="sub">1인 약 <b class="${bud&&r.cost>bud?'neg':''}">${won(r.cost)}</b></span></div><ul class="menu-list" style="margin:8px 0">${r.dishes.map(id=>`<li><span>${S.dishes[id].cat}</span><u class="lk" data-a="dishCost" data-id="${id}">${esc(S.dishes[id].name)}</u>${r.tags[id].map(t=>`<em class="tag${t==='제철'?' g':''}">${t}</em>`).join('')}</li>`).join('')}</ul>
-    ${cur.length?`<p class="sub">현재 식단: ${cur.map(i=>esc(S.dishes[i]?.name||'')).join(', ')}</p>`:''}<div class="row" style="margin-top:8px"><button class="btn sec sm" data-a="recOne" data-d="${d}">이 주만 다시</button><span class="sp"></span><button class="btn sm" data-a="recApply" data-d="${d}">${cur.length?'이 식단으로 바꾸기':'식단에 넣기'}</button></div></div>`}).join('');
+    return `<div class="card"><div class="row"><h3 style="margin:0">${md(d)} 주일</h3><span class="sp"></span><span class="sub">1인 약 <b class="${bud&&r.cost>bud?'neg':''}">${won(r.cost)}</b></span></div>
+    <p class="sub" style="margin-top:4px">${r.donors.length?`섬김이 ${esc(r.donors.join(', '))}`:'섬김이 미정'}${r.ilp?' · 일품 주간':r.meat?' · 고기 반찬 포함':' · 고기 반찬 없이 구성'}</p>
+    <ul class="menu-list" style="margin:8px 0">${r.show.map(id=>`<li><span>${S.dishes[id].cat==='주찬'||S.dishes[id].cat==='부찬'?'반찬':S.dishes[id].cat}</span><u class="lk" data-a="dishCost" data-id="${id}">${esc(S.dishes[id].name)}</u>${r.tags[id].map(t=>`<em class="tag${t==='제철'?' g':t==='고기'?' r':''}">${t}</em>`).join('')}</li>`).join('')}<li><span>기본</span><span style="width:auto;font-size:1rem;color:var(--sub)">${r.base.map(id=>esc(S.dishes[id].name)).join(' · ')}</span></li></ul>
+    ${cur.length?`<p class="sub">현재 식단: ${cur.map(i=>esc(S.dishes[i]?.name||'')).join(', ')}</p>`:''}<div class="row" style="margin-top:8px"><button class="btn sec sm" data-a="recOne" data-d="${d}">이 주만 다시</button>${r.ilp?'':`<button class="btn sec sm" data-a="recMeat" data-d="${d}">${r.meat?'고기 빼고 다시':'고기 넣어 다시'}</button>`}<span class="sp"></span><button class="btn sm" data-a="recApply" data-d="${d}">${cur.length?'이 식단으로 바꾸기':'식단에 넣기'}</button></div></div>`}).join('');
   return h+'<button class="btn big" data-a="recApply">전체를 '+o.m+'월 식단에 넣기</button>';
 };
 /* ───────── 관리자: 설정 ───────── */
@@ -733,11 +755,11 @@ const A={
   // 추천
   recBud(el){V.recOpt.budget=+el.value||0},
   recDes(el){V.recOpt.dessert=el.checked},
-  recOpts(){return{budget:V.recOpt.budget??S.settings.budget,dessert:V.recOpt.dessert}},
-  recGo(){const o=curYm();V.rec={k:ymKey(o),w:recommend(sundays(o.y,o.m),A.recOpts())};render()},
-  recOne(el){const d=el.dataset.d,o=curYm(),all=sundays(o.y,o.m),others={};for(const x in V.rec.w)if(x!==d)others[x]=V.rec.w[x];
-    const save=S.weeks;S.weeks=Object.assign({},save);for(const x in others)S.weeks[x]={...W(x),dishes:[...W(x).dishes,...others[x].dishes]};
-    const prev=V.rec.w[d].dishes.join();let r;for(let i=0;i<6;i++){r=recommend(all,A.recOpts())[d];if(r.dishes.join()!==prev)break}S.weeks=save;V.rec.w[d]=r;render()},
+  recOpts(){return{budget:recBudget(),dessert:V.recOpt.dessert,meat:V.recMeat||{}}},
+  recGo(){const o=curYm();V.recMeat={};V.rec={k:ymKey(o),w:recommend(sundays(o.y,o.m),A.recOpts())};render()},
+  recOne(el){const d=el.dataset.d,o=curYm(),others={};for(const x in V.rec.w)if(x!==d)others[x]=V.rec.w[x];
+    const prev=V.rec.w[d].show.join();let r;for(let i=0;i<6;i++){r=recommend(sundays(o.y,o.m),A.recOpts(),others)[d];if(r.show.join()!==prev)break}V.rec.w[d]=r;render()},
+  recMeat(el){const d=el.dataset.d;V.recMeat=V.recMeat||{};V.recMeat[d]=!V.rec.w[d].meat;A.recOne(el)},
   recApply(el){const ds=el.dataset.d?[el.dataset.d]:Object.keys(V.rec.w);if(ds.some(d=>W(d).dishes.length)&&!confirm('이미 짜 둔 식단을 추천 식단으로 바꿀까요?'))return;
     ds.forEach(d=>{getW(d).dishes=[...V.rec.w[d].dishes];commit('weeks',d)});toast('식단에 넣었습니다');if(!el.dataset.d){V.ym.plan=curYm();V.tab='plan'}render()},
   // 설정
