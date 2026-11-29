@@ -97,7 +97,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 a.cp{color:var(--pri);font-size:.82rem;white-space:nowrap}
 .note{background:var(--acc-l);border-radius:10px;padding:10px 12px;font-size:.88rem;margin-bottom:14px}
 td .vb .btn{display:block;margin:3px 0 3px auto}.show-s{display:none}.todo .am{margin-left:auto}
-@media(max-width:560px){.hide-s{display:none}.show-s{display:block}table.buy th,table.buy td{padding:7px 3px;font-size:.86rem}table.buy input.n{width:54px;padding:7px 3px}table.buy input.p{width:62px}th,td{padding:7px 4px}input.n{width:74px;padding:8px 4px}}
+@media(max-width:560px){table.set th,table.set td{padding:7px 2px;font-size:.78rem}.hide-s{display:none}.show-s{display:block}table.buy th,table.buy td{padding:7px 3px;font-size:.86rem}table.buy input.n{width:54px;padding:7px 3px}table.buy input.p{width:62px}th,td{padding:7px 4px}input.n{width:74px;padding:8px 4px}}
 @media print{header,nav,.noprint,.mnav,.wk{display:none!important}body{background:#fff}.card{border:0;padding:0}main{padding:0}input{border:0!important}}
 </style>
 </head>
@@ -348,7 +348,7 @@ function seed(){
   const ings={},dishes={};
   ING_SEED.split('\n').forEach(l=>{const[id,name,unit,price,c]=l.split('|');ings[id]={name,unit,price:+price,cat:ICATS[+c],stock:0,min:0}});
   DISH_SEED.split('\n').forEach((l,i)=>{const[name,cat,se,ing]=l.split('|');const o={};(ing||'').split(',').forEach(x=>{const[k,v]=x.split(':');if(k)o[k]=+v});dishes['d'+(i+1)]={name,cat,seasons:se||'',ing:o}});
-  return{settings:{church:'혜성감리교회',servings:100,budget:3000,slots:1,guide:'',opening:0,pin:hash('1111')},ings,dishes,weeks:{},offerings:{},ledger:{},reviews:{}};
+  return{settings:{church:'혜성감리교회',servings:100,budget:3000,slots:1,guide:'',opening:0,offerAmt:300000,weekBudget:400000,pin:hash('1111')},ings,dishes,weeks:{},offerings:{},ledger:{},reviews:{}};
 }
 // 2026년 1~9월 섬김이(애찬헌금) 기록: 날짜|이름|메모|금액(적힌 경우만)
 const HIST_OFF=`2026-01-04|담임목사님|섬김|0
@@ -403,6 +403,7 @@ function normalize(s){
   if(!s.settings.h26)applyHistory(s,b);
   for(const o in s.offerings)if(!s.offerings[o]||typeof s.offerings[o]!=='object')delete s.offerings[o];
   if(!s.settings.h26o)applyHistoryOff(s);
+  if(!s.settings.h26a){for(const d in s.offerings)for(const id in s.offerings[d]){const o=s.offerings[d][id];if(id.startsWith('h2026')&&!+o.amount&&o.name!=='교회 섬김'){o.amount=+s.settings.offerAmt||300000;o.paid=true}}s.settings.h26a=1}
   return s;
 }
 let S=normalize(store.get(LS));
@@ -448,11 +449,11 @@ function need(d){const w=W(d),o={};w.dishes.forEach(id=>{const x=S.dishes[id];if
 function recQty(ing,x){if(x<=0)return 0;return /^(kg|L)$/i.test(ing.unit)?Math.ceil(x*2-1e-9)/2:Math.ceil(x-1e-9)}
 const offs=d=>Object.entries(S.offerings[d]||{}).map(([id,o])=>({id,...o})).sort((a,b)=>(a.at||0)-(b.at||0));
 function totals(pred){
-  const t={offer:0,otherIn:0,buy:0,otherOut:0,servings:0};
+  const t={offer:0,sub:0,otherIn:0,buy:0,otherOut:0,servings:0},WB=+S.settings.weekBudget||0;
   for(const d in S.offerings)if(pred(d))for(const o of offs(d))if(o.paid)t.offer+=+o.amount||0;
-  for(const d in S.weeks)if(pred(d)){const w=S.weeks[d];let b=0;for(const k in w.buy)if(w.buy[k].done)b+=w.buy[k].qty*w.buy[k].price;b+=+w.hist?.amount||0;t.buy+=b;if(w.dishes.length)t.servings+=+w.servings||0}
+  for(const d in S.weeks)if(pred(d)){const w=S.weeks[d];let b=0;for(const k in w.buy)if(w.buy[k].done)b+=w.buy[k].qty*w.buy[k].price;b+=+w.hist?.amount||0;t.buy+=b;if(b>0&&WB)t.sub+=Math.max(0,WB-offs(d).reduce((a,o)=>a+(+o.amount||0),0));if(w.dishes.length)t.servings+=+w.servings||0}
   for(const id in S.ledger){const l=S.ledger[id];if(pred(l.date))t[l.type==='in'?'otherIn':'otherOut']+=+l.amount||0}
-  t.inc=t.offer+t.otherIn;t.exp=t.buy+t.otherOut;t.net=t.inc-t.exp;return t;
+  t.inc=t.offer+t.sub+t.otherIn;t.exp=t.buy+t.otherOut;t.net=t.inc-t.exp;return t;
 }
 
 const revs=d=>Object.entries(S.reviews[d]||{}).map(([id,r])=>({id,d,...r}));
@@ -563,10 +564,10 @@ VIEW.offer=()=>{
 /* ───────── 관리자: 결산 ───────── */
 VIEW.settle=()=>{
   const o=curYm(),k=ymKey(o),t=totals(d=>d.startsWith(k)),prev=totals(d=>d<k+'-01'),carry=(+S.settings.opening||0)+prev.net;
-  let h=monthNav()+`<div class="stat"><div><b>${won(carry)}</b><span>전월 이월</span></div><div><b class="pos">${won(t.inc)}</b><span>수입</span></div><div><b class="neg">${won(t.exp)}</b><span>지출</span></div><div><b class="${carry+t.net<0?'neg':''}">${won(carry+t.net)}</b><span>잔액</span></div></div>`;
-  h+='<div class="card"><h3>주별 결산</h3><div class="tw"><table><tr><th>주일</th><th class="r">애찬헌금</th><th class="r">식재료 매입</th><th class="r">차액</th><th class="r hide-s">1인 식비</th></tr>'+sundays(o.y,o.m).map(d=>{const x=totals(z=>z===d);x.net=x.offer-x.buy;
-    return `<tr><td>${md(d)}</td><td class="r">${won(x.offer)}</td><td class="r">${won(x.buy)}</td><td class="r ${x.net<0?'neg':''}">${won(x.net)}</td><td class="r hide-s">${x.servings&&x.buy?won(x.buy/x.servings):'—'}</td></tr>`}).join('')+
-    `<tr><td>기타 수입 / 지출</td><td class="r">${won(t.otherIn)}</td><td class="r">${won(t.otherOut)}</td><td class="r">${won(t.otherIn-t.otherOut)}</td><td class="hide-s"></td></tr><tr class="tot"><td>합계</td><td class="r">${won(t.inc)}</td><td class="r">${won(t.exp)}</td><td class="r ${t.net<0?'neg':''}">${won(t.net)}</td><td class="r hide-s">${t.servings&&t.buy?won(t.buy/t.servings):'—'}</td></tr></table></div></div>`;
+  let h=monthNav()+`<div class="stat"><div><b>${won(carry)}</b><span>전월까지 누적 차액</span></div><div><b class="pos">${won(t.inc)}</b><span>수입</span></div><div><b class="neg">${won(t.exp)}</b><span>지출</span></div><div><b class="${carry+t.net<0?'neg':''}">${won(carry+t.net)}</b><span>잔액</span></div></div>`;
+  h+='<div class="card"><h3>주별 결산</h3><p class="sub" style="margin-bottom:6px">한 주 기준액 '+won(S.settings.weekBudget)+' = 애찬헌금 + 교회 보조. 헌금이 없는 주는 교회가 전액 보조합니다. 차액은 기준액에서 지출을 뺀 값입니다.</p><div class="tw"><table class="set"><tr><th>주일</th><th class="r">애찬헌금</th><th class="r">교회 보조</th><th class="r">식재료 지출</th><th class="r">차액</th><th class="r hide-s">1인 식비</th></tr>'+sundays(o.y,o.m).map(d=>{const x=totals(z=>z===d);x.net=x.offer+x.sub-x.buy;
+    return `<tr><td>${md(d).replace('월 ','/').replace('일','')}</td><td class="r">${won(x.offer)}</td><td class="r">${won(x.sub)}</td><td class="r">${won(x.buy)}</td><td class="r ${x.net<0?'neg':''}">${won(x.net)}</td><td class="r hide-s">${x.servings&&x.buy?won(x.buy/x.servings):'—'}</td></tr>`}).join('')+
+    `<tr><td>기타</td><td class="r">${won(t.otherIn)}</td><td></td><td class="r">${won(t.otherOut)}</td><td class="r">${won(t.otherIn-t.otherOut)}</td><td class="hide-s"></td></tr><tr class="tot"><td>합계</td><td class="r">${won(t.offer+t.otherIn)}</td><td class="r">${won(t.sub)}</td><td class="r">${won(t.exp)}</td><td class="r ${t.net<0?'neg':''}">${won(t.net)}</td><td class="r hide-s">${t.servings&&t.buy?won(t.buy/t.servings):'—'}</td></tr></table></div></div>`;
   const L=Object.entries(S.ledger).filter(e=>e[1].date.startsWith(k)).sort((a,b)=>a[1].date<b[1].date?-1:1);
   h+=`<div class="card"><div class="row"><h3 style="margin:0">기타 수입·지출</h3><span class="sp"></span><button class="btn sm" data-a="ledOpen">+ 내역 추가</button></div>`+(L.length?'<div class="tw"><table>'+L.map(([id,l])=>`<tr><td>${md(l.date)}</td><td>${esc(l.desc)}</td><td class="r ${l.type==='in'?'pos':'neg'}">${l.type==='in'?'+':'−'}${won(l.amount)}</td><td class="r"><button class="btn warn sm" data-a="ledDel" data-id="${id}">삭제</button></td></tr>`).join('')+'</table></div>':'<p class="sub" style="margin-top:6px">가스비·소모품·특별 후원처럼 식재료 외 내역을 적어 주세요.</p>')+'</div>';
   return h+'<button class="btn sec" data-a="csv">이달 결산 CSV 내려받기</button>';
@@ -633,7 +634,7 @@ VIEW.rec=()=>{
 VIEW.set=()=>{
   const s=S.settings,f=(k,l,t='text',x='')=>`<label class="f">${l}<input type="${t}" value="${esc(s[k])}" data-c="setF" data-f="${k}" ${x}></label>`;
   return `<h2>설정</h2>${TEST_PIN?`<div class="note">테스트 기간이라 비밀번호 ${TEST_PIN}로도 들어올 수 있습니다. 실제 사용 전에 꼭 꺼 주세요.</div>`:''}
-  <div class="card">${f('church','교회 이름')}${f('servings','기본 식사 인원 (명)','number','min="1"')}${f('budget','1인 목표 식비 (원)','number','min="0" step="100"')}${f('slots','한 주에 받을 애찬헌금자 수','number','min="1" max="5"')}${f('guide','신도 안내 문구 (애찬헌금 표 위에 표시)')}${f('opening','시작 이월금 (원)','number','step="1000"')}</div>
+  <div class="card">${f('church','교회 이름')}${f('servings','기본 식사 인원 (명)','number','min="1"')}${f('budget','1인 목표 식비 (원)','number','min="0" step="100"')}${f('slots','한 주에 받을 애찬헌금자 수','number','min="1" max="5"')}${f('guide','신도 안내 문구 (애찬헌금 표 위에 표시)')}${f('offerAmt','애찬헌금 1회 금액 (원)','number','min="0" step="10000"')}${f('weekBudget','한 주 기준액 = 헌금 + 교회 보조 (원)','number','min="0" step="10000"')}${f('opening','시작 이월금 (원)','number','step="1000"')}</div>
   <div class="card"><h3>관리자 비밀번호 변경</h3><div class="row"><input type="password" id="np" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><button class="btn sm" data-a="pin">변경</button></div><h3 style="margin-top:16px">부장(결재자) 비밀번호</h3><p class="sub" style="margin-bottom:6px">부장님이 이 비밀번호로 들어오면 결재 화면만 보입니다.${TEST_APPR_PIN?` 테스트 기간에는 ${TEST_APPR_PIN}로도 들어올 수 있습니다.`:''}</p><div class="row"><input type="password" id="np2" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><button class="btn sm" data-a="pin2">변경</button></div><h3 style="margin-top:16px">재무부장 비밀번호</h3><p class="sub" style="margin-bottom:6px">부서부장 결재가 끝난 결의서를 확인합니다.${TEST_FIN_PIN?` 테스트 기간에는 ${TEST_FIN_PIN}로도 들어올 수 있습니다.`:''}</p><div class="row"><input type="password" id="np3" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><button class="btn sm" data-a="pin3">변경</button></div></div>
   <div class="card"><h3>자료 백업</h3><p class="sub" style="margin-bottom:10px">${REMOTE_URL?'서버와 동기화 중입니다. 모든 기기가 같은 자료를 봅니다.':'지금은 <b>이 기기에만</b> 저장됩니다. 신도들이 각자 휴대폰에서 같은 표를 보고 예약하려면 서버 연결이 필요합니다 (README 참고).'}</p><div class="row"><button class="btn sec" data-a="exp">백업 파일 내려받기</button><label class="btn sec" style="cursor:pointer">백업 불러오기<input type="file" accept=".json" hidden data-c="imp"></label><span class="sp"></span><button class="btn warn" data-a="reset">전체 초기화</button></div></div>
   <div class="card"><h3>이 기기 로그인</h3><p class="sub" style="margin-bottom:10px">이 기기는 비밀번호 없이 관리자 화면이 열립니다. 다른 사람과 같이 쓰는 기기라면 로그아웃해 주세요.</p><button class="btn warn" data-a="logout">이 기기에서 로그아웃</button></div>`;
@@ -695,8 +696,8 @@ const A={
   ingDel(){const used=Object.values(S.dishes).filter(d=>ED.k in d.ing).map(d=>d.name);if(used.length)return toast('레시피에서 쓰는 재료입니다: '+used.slice(0,3).join(', '));if(!confirm('이 재료를 삭제할까요?'))return;delete S.ings[ED.k];commit('ings',ED.k);dclose();render()},
   // 헌금
   offOpen(el){const d=el.dataset.d;ED={d};
-    dlg(`<h3>${md(d)} 애찬헌금 ${V.admin?'추가':'예약'}</h3><label class="f">이름 (가정·구역·부서 이름도 됩니다)<input type="text" id="on" value="${V.admin?'':esc(ME.name)}" maxlength="30"></label><label class="f">감사 제목 (선택)<input type="text" id="om" maxlength="60" placeholder="예: 생일 감사, 추도, 결혼기념"></label>${V.admin?'<label class="f">금액 (원)<input type="number" id="oa" min="0" step="10000" value="0"></label>':''}${dfoot('offSave',V.admin?'추가':'예약하기')}`);$('#on').focus()},
-  async offSave(){const name=$('#on').value.trim();if(!name)return toast('이름을 적어 주세요');const d=ED.d,memo=$('#om').value.trim(),amount=V.admin?+$('#oa').value||0:0;
+    dlg(`<h3>${md(d)} 애찬헌금 ${V.admin?'추가':'예약'}</h3><label class="f">이름 (가정·구역·부서 이름도 됩니다)<input type="text" id="on" value="${V.admin?'':esc(ME.name)}" maxlength="30"></label><label class="f">감사 제목 (선택)<input type="text" id="om" maxlength="60" placeholder="예: 생일 감사, 추도, 결혼기념"></label>${V.admin?'<label class="f">금액 (원)<input type="number" id="oa" min="0" step="10000" value="${+S.settings.offerAmt||0}"></label>':''}${dfoot('offSave',V.admin?'추가':'예약하기')}`);$('#on').focus()},
+  async offSave(){const name=$('#on').value.trim();if(!name)return toast('이름을 적어 주세요');const d=ED.d,memo=$('#om').value.trim(),amount=V.admin?+$('#oa').value||0:+S.settings.offerAmt||0;
     if(!V.admin){await pull();if(offs(d).length>=(+S.settings.slots||1)){dclose();render();return toast('방금 다른 분이 먼저 예약하셨습니다')}}
     const id=uid();(S.offerings[d]=S.offerings[d]||{})[id]={name,memo,amount,paid:false,by:V.admin?'admin':'member',at:Date.now()};
     if(!V.admin){ME.name=name;ME.ids.push(id);store.set('aechan-me',ME)}
@@ -725,7 +726,7 @@ const A={
   ledSave(){const desc=$('#ls').value.trim(),amount=+$('#la').value||0,date=$('#ld').value;if(!desc||!amount||!date)return toast('날짜·내용·금액을 모두 적어 주세요');const id=uid();S.ledger[id]={date,type:$('#lt').value,desc,amount};commit('ledger',id);dclose();render()},
   ledDel(el){if(confirm('삭제할까요?')){delete S.ledger[el.dataset.id];commit('ledger',el.dataset.id);render()}},
   csv(){const o=curYm(),k=ymKey(o),R=[['날짜','구분','내용','수입','지출']];
-    sundays(o.y,o.m).forEach(d=>{offs(d).filter(x=>x.paid).forEach(x=>R.push([d,'애찬헌금',x.name,x.amount,'']));const w=W(d);if(w.hist?.amount)R.push([d,'식재료(수기 기록)',w.dishes.map(i=>S.dishes[i]?.name||'').join(' '),'',w.hist.amount]);for(const i in w.buy)if(w.buy[i].done&&S.ings[i])R.push([d,'식재료',S.ings[i].name+' '+num(w.buy[i].qty)+S.ings[i].unit,'',Math.round(w.buy[i].qty*w.buy[i].price)])});
+    sundays(o.y,o.m).forEach(d=>{offs(d).filter(x=>x.paid).forEach(x=>R.push([d,'애찬헌금',x.name,x.amount,'']));{const sb=totals(z=>z===d).sub;if(sb)R.push([d,'교회 보조','',sb,''])}const w=W(d);if(w.hist?.amount)R.push([d,'식재료(수기 기록)',w.dishes.map(i=>S.dishes[i]?.name||'').join(' '),'',w.hist.amount]);for(const i in w.buy)if(w.buy[i].done&&S.ings[i])R.push([d,'식재료',S.ings[i].name+' '+num(w.buy[i].qty)+S.ings[i].unit,'',Math.round(w.buy[i].qty*w.buy[i].price)])});
     Object.values(S.ledger).filter(l=>l.date.startsWith(k)).forEach(l=>R.push([l.date,'기타',l.desc,l.type==='in'?l.amount:'',l.type==='out'?l.amount:'']));
     const t=totals(d=>d.startsWith(k));R.push(['','합계','',t.inc,t.exp]);
     dl('애찬결산-'+k+'.csv','﻿'+R.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')},
