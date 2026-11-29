@@ -350,6 +350,43 @@ function seed(){
   DISH_SEED.split('\n').forEach((l,i)=>{const[name,cat,se,ing]=l.split('|');const o={};(ing||'').split(',').forEach(x=>{const[k,v]=x.split(':');if(k)o[k]=+v});dishes['d'+(i+1)]={name,cat,seasons:se||'',ing:o}});
   return{settings:{church:'혜성감리교회',servings:100,budget:3000,slots:1,guide:'',opening:0,pin:hash('1111')},ings,dishes,weeks:{},offerings:{},ledger:{},reviews:{}};
 }
+// 2026년 1~9월 섬김이(애찬헌금) 기록: 날짜|이름|메모|금액(적힌 경우만)
+const HIST_OFF=`2026-01-04|담임목사님|섬김|0
+2026-01-11|양병모 장로님|섬김|0
+2026-01-18|신형미 권사|섬김|0
+2026-02-01|김시온 청년||0
+2026-02-08|이충희·신엘리사 권사||0
+2026-02-15|강희웅||0
+2026-02-22|노태근·전용재 권사||0
+2026-03-01|최정희 권사||0
+2026-03-08|박상아 권사||0
+2026-03-15|이미자 권사||0
+2026-03-22|신상용·조연이 권사||400000
+2026-03-29|우선영 권사|떡: 임재선|0
+2026-04-05|한채우·이동주 권사||0
+2026-04-12|안익웅·김신자 권사||0
+2026-04-26|홍준표·우수연 권사|애찬·떡|0
+2026-05-03|김준상 성도||300000
+2026-05-10|방일섭 목사·최유연 사모|섬김|0
+2026-05-17|장원근 장로·김응숙 권사|애찬·애찬떡 (찹쌀 호박시루떡 3말 33만원)|0
+2026-05-24|이윤숙 권사|애찬 40만원 · 떡 42만원 (찹쌀 완두시루 3말)|400000
+2026-05-31|김옥주 권사|애찬·애찬떡 (찹쌀 완두시루 3말 42만원)|0
+2026-06-07|김은평 권사|애찬 30만원 · 애찬떡 42만원 (찹쌀 호박시루떡 3말)|300000
+2026-06-14|방일섭 목사|애찬 (애찬떡 절편: 김혜미 성도)|0
+2026-06-21|신정진 집사|애찬|0
+2026-06-28|홍승표 전도사|결혼감사 · 꿀떡 섬김|0
+2026-07-05|교회 섬김|맥추감사주일|0
+2026-07-12|강혜정 권사|득녀 감사 애찬 (권아름 목사 돌떡)|0
+2026-07-19|박상아 권사|애찬·애찬떡 (바람떡 3말)|400000
+2026-08-02|김만건 성도|애찬|0
+2026-08-09|김만건 성도|애찬|0
+2026-08-16|김만건 성도|애찬|0
+2026-08-23|김만건 성도|애찬|0
+2026-08-30|김만건 성도|애찬|0
+2026-09-06|이은엽·김애란 권사|결혼감사|0
+2026-09-13|강희웅·임채례 권사|애찬 (고 이은도 권사 추모)|0
+2026-09-27|전영자 권사|고 정대진 권사 추모|0`;
+function applyHistoryOff(s){HIST_OFF.split('\n').forEach((l,i)=>{const[d,name,memo,a]=l.split('|'),id='h'+d.replace(/-/g,'');s.offerings[d]=s.offerings[d]||{};if(!Object.keys(s.offerings[d]).length)s.offerings[d][id]={name,memo,amount:+a,paid:+a>0,by:'admin',at:i}});s.settings.h26o=1}
 function applyHistory(s,b){
   const have=new Set(Object.values(s.dishes).map(d=>d.name));for(const id in b.dishes)if(!s.dishes[id]&&!have.has(b.dishes[id].name))s.dishes[id]=b.dishes[id];
   const byName={};for(const id in s.dishes)byName[s.dishes[id].name]=id;
@@ -365,6 +402,7 @@ function normalize(s){
   for(const w in s.weeks){const x=s.weeks[w];x.dishes=Array.isArray(x.dishes)?x.dishes.filter(Boolean):Object.values(x.dishes||{});x.buy=x.buy||{}}
   if(!s.settings.h26)applyHistory(s,b);
   for(const o in s.offerings)if(!s.offerings[o]||typeof s.offerings[o]!=='object')delete s.offerings[o];
+  if(!s.settings.h26o)applyHistoryOff(s);
   return s;
 }
 let S=normalize(store.get(LS));
