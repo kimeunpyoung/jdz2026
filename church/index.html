@@ -11,7 +11,7 @@ body{font-family:'Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothi
 button,input,select,textarea{font:inherit;color:inherit}
 header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:10px}
 header img{height:34px;width:auto;flex:0 0 auto}
-header h1{font-size:1.05rem;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1{font-size:.84rem;font-weight:700;flex:1;min-width:0;line-height:1.25;color:#4e4e4e}
 header small{display:block;font-weight:400;font-size:.75rem;color:var(--sub)}
 .hbtn{background:var(--pri);border:1px solid var(--pri);color:#fff;border-radius:20px;padding:7px 14px;font-size:.85rem;cursor:pointer;white-space:nowrap}
 nav{background:#fff;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;position:sticky;top:0;z-index:20}
@@ -108,6 +108,7 @@ a.cp{color:var(--pri);font-size:.82rem;white-space:nowrap}
 /* ───────── 설정: 여러 기기에서 같은 데이터를 쓰려면 Firebase Realtime Database 주소를 넣으세요 (README 참고) ───────── */
 const REMOTE_URL = '';   // 예: 'https://my-church-default-rtdb.firebaseio.com'
 
+const OWNER_PIN = '9999';      // 총괄(김은평) 비밀번호: 관리자 화면 전체 + 결재 현황
 const TEST_APPR_PIN = '2222';  // 테스트 기간용 부장(결재자) 비밀번호. 테스트가 끝나면 '' 로 비우세요.
 const TEST_PIN = '1111';  // 테스트 기간용 관리자 비밀번호. 테스트가 끝나면 '' 로 비우세요.
 const LS='aechan-v1', CATS=['밥','국','주찬','부찬','김치','일품','후식'], SEAS={sp:'봄',su:'여름',fa:'가을',wi:'겨울'};
@@ -263,7 +264,9 @@ function normalize(s){
 }
 let S=normalize(store.get(LS));
 let ME=Object.assign({name:'',ids:[],rev:[]},store.get('aechan-me')||{});
-const V={admin:sessionStorage.getItem('aechan-adm')==='1',appr:sessionStorage.getItem('aechan-appr')==='1',tab:null,ym:{},week:null,rec:null,dishMgr:false,recOpt:{dessert:false}};
+const V={role:store.get('aechan-role'),asMember:false,tab:null,ym:{},week:null,rec:null,dishMgr:false,recOpt:{dessert:false}};
+function applyRole(){const r=V.role,m=V.asMember;V.admin=!m&&(r==='staff'||r==='owner');V.appr=!m&&r==='appr';V.owner=!m&&r==='owner'}
+applyRole();
 function saveLocal(){store.set(LS,S)}
 let pending=0;
 async function rput(path,val){
@@ -314,14 +317,15 @@ const TABS_A=[['plan','식단'],['buy','매입'],['claim','지출결의'],['stoc
 function curYm(){if(!V.ym[V.tab]){const t=pd(nextSunday());let o={y:t.getFullYear(),m:t.getMonth()+1};if(V.tab==='m-menu'||V.tab==='rec'){const n=new Date();o=addM({y:n.getFullYear(),m:n.getMonth()+1},1)}V.ym[V.tab]=o}return V.ym[V.tab]}
 const monthNav=()=>{const o=curYm();return `<div class="mnav"><button data-a="ym" data-n="-1" aria-label="이전 달">‹</button><b>${o.y}년 ${o.m}월</b><button data-a="ym" data-n="1" aria-label="다음 달">›</button></div>`};
 function render(){
-  const tabs=V.admin?TABS_A:V.appr?[['appr','결재']]:TABS_M;if(!tabs.some(t=>t[0]===V.tab))V.tab=tabs[0][0];
+  const tabs=V.owner?[...TABS_A.slice(0,-1),['appr','결재'],TABS_A.at(-1)]:V.admin?TABS_A:V.appr?[['appr','결재']]:TABS_M;if(!tabs.some(t=>t[0]===V.tab))V.tab=tabs[0][0];
   document.title=S.settings.church+' 애찬';
-  $('#hT').innerHTML='식당 애찬<small>'+(V.admin?'관리자 모드':V.appr?'부장 결재':'주일 애찬 안내')+'</small>';
-  $('#hM').textContent=V.admin||V.appr?'신도 화면으로':'관리자';
+  $('#hT').innerHTML='사회봉사부 애찬팀<small>'+(V.owner?'총괄 · 김은평':V.admin?'담당자':V.appr?'부서장 결재':'주일 애찬 안내')+'</small>';
+  $('#hM').textContent=!V.role?'관리자':V.asMember?'관리자 화면':'교인 화면';
   $('#nav').innerHTML=tabs.map(t=>`<button class="${t[0]===V.tab?'on':''}" data-a="tab" data-t="${t[0]}">${t[1]}</button>`).join('');
   $('#main').innerHTML=VIEW[V.tab]();afterRender();
 }
-const menuHtml=(ids,date)=>{const R=date?revs(date):[];return ids.length?'<ul class="menu-list">'+ids.filter(id=>S.dishes[id]).sort((a,b)=>CATS.indexOf(S.dishes[a].cat)-CATS.indexOf(S.dishes[b].cat)).map(id=>`<li><span>${S.dishes[id].cat}</span>${esc(S.dishes[id].name)}${star(rate(R.filter(r=>r.dish===id)))}</li>`).join('')+'</ul>':'<p class="sub">메뉴 준비 중입니다</p>'};
+const revealed=d=>Date.now()>=pd(d).getTime()+13.5*36e5;   // 주일 오후 1시 30분에 평가 결과 공개
+const menuHtml=(ids,date)=>{const R=date&&revealed(date)?revs(date):[];return ids.length?'<ul class="menu-list">'+ids.filter(id=>S.dishes[id]).sort((a,b)=>CATS.indexOf(S.dishes[a].cat)-CATS.indexOf(S.dishes[b].cat)).map(id=>`<li><span>${S.dishes[id].cat}</span>${esc(S.dishes[id].name)}${star(rate(R.filter(r=>r.dish===id)))}</li>`).join('')+'</ul>':'<p class="sub">메뉴 준비 중입니다</p>'};
 const revBtn=d=>d<=today()&&W(d).dishes.length?`<div style="margin-top:10px">${ME.rev.includes(d)?'<span class="tag g">평가해 주셔서 감사합니다</span>':`<button class="btn sec sm" data-a="revOpen" data-d="${d}">★ 맛 평가 남기기</button>`}</div>`:'';
 const VIEW={};
 
@@ -330,6 +334,10 @@ VIEW['m-menu']=()=>{
   const o=curYm(),ns=nextSunday(),w=W(ns);
   let h=`<div class="card hl"><h3>이번 주일 (${md(ns)}) 애찬</h3>${menuHtml(w.dishes,ns)}${w.note?`<p class="sub" style="margin-top:6px">${esc(w.note)}</p>`:''}${revBtn(ns)}</div>`;
   const lsd=pd(ns);lsd.setDate(lsd.getDate()-7);const ls=ds(lsd);
+  if(ns===today()&&!revealed(ns)&&w.dishes.length)h+='<p class="sub" style="margin:-6px 4px 14px">오늘 식사 평가 결과는 오후 1시 30분에 공개됩니다.</p>';
+  const rd=revealed(ns)?ns:ls,RR=revs(rd);
+  if(RR.length){const by={};RR.forEach(x=>(by[x.dish]=by[x.dish]||[]).push(x));const all=rate(RR);
+    h+=`<div class="card"><h3>${md(rd)} 식사 평가 결과</h3><p class="sub" style="margin-bottom:8px">전체 평균 ★ ${all.a.toFixed(1)} · 평가 ${all.n}건</p>${W(rd).dishes.filter(id=>S.dishes[id]&&by[id]).map(id=>{const v=rate(by[id]);return `<div class="hb"><span>${esc(S.dishes[id].name)}</span><div><i style="width:${v.a/5*100}%"></i></div><em>★ ${v.a.toFixed(1)} (${v.n}명)</em></div>`}).join('')}</div>`}
   if(ns>today()&&W(ls).dishes.length&&!ME.rev.includes(ls))h+=`<div class="card"><h3>지난 주일 (${md(ls)}) 식사는 어떠셨나요?</h3>${menuHtml(W(ls).dishes,ls)}${revBtn(ls)}</div>`;
   h+=monthNav()+sundays(o.y,o.m).map(d=>{const w=W(d),who=offs(d).map(x=>esc(x.name)).join(', ');
     return `<div class="card"><div class="row"><h3>${md(d)} 주일</h3><span class="sp"></span>${who?`<span class="tag g">애찬헌금 ${who}</span>`:''}</div>${menuHtml(w.dishes,d)}${w.note?`<p class="sub" style="margin-top:6px">${esc(w.note)}</p>`:''}${revBtn(d)}</div>`}).join('');
@@ -476,7 +484,8 @@ VIEW.set=()=>{
   return `<h2>설정</h2>${TEST_PIN?`<div class="note">테스트 기간이라 비밀번호 ${TEST_PIN}로도 들어올 수 있습니다. 실제 사용 전에 꼭 꺼 주세요.</div>`:''}
   <div class="card">${f('church','교회 이름')}${f('servings','기본 식사 인원 (명)','number','min="1"')}${f('budget','1인 목표 식비 (원)','number','min="0" step="100"')}${f('slots','한 주에 받을 애찬헌금자 수','number','min="1" max="5"')}${f('guide','신도 안내 문구 (애찬헌금 표 위에 표시)')}${f('opening','시작 이월금 (원)','number','step="1000"')}</div>
   <div class="card"><h3>관리자 비밀번호 변경</h3><div class="row"><input type="password" id="np" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><button class="btn sm" data-a="pin">변경</button></div><h3 style="margin-top:16px">부장(결재자) 비밀번호</h3><p class="sub" style="margin-bottom:6px">부장님이 이 비밀번호로 들어오면 결재 화면만 보입니다.${TEST_APPR_PIN?` 테스트 기간에는 ${TEST_APPR_PIN}로도 들어올 수 있습니다.`:''}</p><div class="row"><input type="password" id="np2" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><button class="btn sm" data-a="pin2">변경</button></div></div>
-  <div class="card"><h3>자료 백업</h3><p class="sub" style="margin-bottom:10px">${REMOTE_URL?'서버와 동기화 중입니다. 모든 기기가 같은 자료를 봅니다.':'지금은 <b>이 기기에만</b> 저장됩니다. 신도들이 각자 휴대폰에서 같은 표를 보고 예약하려면 서버 연결이 필요합니다 (README 참고).'}</p><div class="row"><button class="btn sec" data-a="exp">백업 파일 내려받기</button><label class="btn sec" style="cursor:pointer">백업 불러오기<input type="file" accept=".json" hidden data-c="imp"></label><span class="sp"></span><button class="btn warn" data-a="reset">전체 초기화</button></div></div>`;
+  <div class="card"><h3>자료 백업</h3><p class="sub" style="margin-bottom:10px">${REMOTE_URL?'서버와 동기화 중입니다. 모든 기기가 같은 자료를 봅니다.':'지금은 <b>이 기기에만</b> 저장됩니다. 신도들이 각자 휴대폰에서 같은 표를 보고 예약하려면 서버 연결이 필요합니다 (README 참고).'}</p><div class="row"><button class="btn sec" data-a="exp">백업 파일 내려받기</button><label class="btn sec" style="cursor:pointer">백업 불러오기<input type="file" accept=".json" hidden data-c="imp"></label><span class="sp"></span><button class="btn warn" data-a="reset">전체 초기화</button></div></div>
+  <div class="card"><h3>이 기기 로그인</h3><p class="sub" style="margin-bottom:10px">이 기기는 비밀번호 없이 관리자 화면이 열립니다. 다른 사람과 같이 쓰는 기기라면 로그아웃해 주세요.</p><button class="btn warn" data-a="logout">이 기기에서 로그아웃</button></div>`;
 };
 
 /* ───────── 대화상자 ───────── */
@@ -497,11 +506,11 @@ const A={
   ym(el){V.ym[V.tab]=addM(curYm(),+el.dataset.n);render()},
   week(el){V.week=el.dataset.d;render()},
   dclose,
-  mode(){if(V.admin||V.appr){V.admin=V.appr=false;sessionStorage.removeItem('aechan-adm');sessionStorage.removeItem('aechan-appr');render();return}
-    dlg(`<h3>관리자·부장 로그인</h3><label class="f">비밀번호<input type="password" id="pw" autocomplete="current-password"></label>${dfoot('login','들어가기')}`);$('#pw').focus()},
-  login(){if(hash($('#pw').value)===S.settings.pin||(TEST_PIN&&$('#pw').value===TEST_PIN)){V.admin=true;sessionStorage.setItem('aechan-adm','1');dclose();render()}
-    else if((S.settings.apprPin&&hash($('#pw').value)===S.settings.apprPin)||(TEST_APPR_PIN&&$('#pw').value===TEST_APPR_PIN)){V.appr=true;sessionStorage.setItem('aechan-appr','1');dclose();render()}
-    else toast('비밀번호가 맞지 않습니다')},
+  mode(){if(V.role){V.asMember=!V.asMember;applyRole();V.tab=null;render();scrollTo(0,0);return}
+    dlg(`<h3>관리자 로그인</h3><p class="sub" style="margin-bottom:10px">한 번 들어오면 이 기기에서는 다시 묻지 않습니다.</p><label class="f">비밀번호<input type="password" id="pw" autocomplete="current-password"></label>${dfoot('login','들어가기')}`);$('#pw').focus()},
+  login(){const v=$('#pw').value,role=OWNER_PIN&&v===OWNER_PIN?'owner':hash(v)===S.settings.pin||(TEST_PIN&&v===TEST_PIN)?'staff':(S.settings.apprPin&&hash(v)===S.settings.apprPin)||(TEST_APPR_PIN&&v===TEST_APPR_PIN)?'appr':null;
+    if(!role)return toast('비밀번호가 맞지 않습니다');V.role=role;V.asMember=false;store.set('aechan-role',role);applyRole();V.tab=null;dclose();render()},
+  logout(){if(!confirm('이 기기에서 로그아웃할까요? 다음에 들어올 때 비밀번호를 다시 넣어야 합니다.'))return;V.role=null;V.asMember=false;localStorage.removeItem('aechan-role');applyRole();V.tab=null;render()},
   // 식단
   addDish(el){if(!el.value)return;const w=getW(el.dataset.d);if(!w.dishes.includes(el.value))w.dishes.push(el.value);commit('weeks',el.dataset.d);render()},
   rmDish(el){getW(el.dataset.d).dishes.splice(+el.dataset.i,1);commit('weeks',el.dataset.d);render()},
@@ -676,14 +685,14 @@ const pdfBtns=()=>`<p>${V.pdf.pages}쪽 · 청구 ${won(V.pdf.total)} · 영수�
 const signPad=(sg,help)=>sg&&!V.signEdit?`<div class="row"><img src="${sg}" alt="저장된 서명" style="height:70px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:4px"><span class="sp"></span><button class="btn sec sm" data-a="sgEdit">다시 쓰기</button><button class="btn warn sm" data-a="sgDel">삭제</button></div>`:`<p class="sub">${help}</p><canvas id="sg" width="640" height="240" style="width:100%;max-width:480px;border:1px dashed #9a94a8;border-radius:10px;background:#fff;touch-action:none;margin:8px 0;display:block"></canvas><div class="row"><button class="btn sec sm" data-a="sgClear">지우기</button><button class="btn sm" data-a="sgSave">서명 저장</button>${sg?'<button class="btn sec sm" data-a="sgEdit">취소</button>':''}</div>`;
 VIEW.appr=()=>{
   const sg=store.get('aechan-sign-appr'),ds_=Object.keys(S.weeks).filter(d=>S.weeks[d].sg?.reqAt).sort().reverse(),c=S.settings.claim;
-  let h=`<div class="card"><h3>부장 서명</h3>${signPad(sg,'처음 한 번만 아래 칸에 서명해 저장해 두세요. 다음부터는 ‘확인’만 누르면 이 서명이 결의서 부서부장 칸에 들어갑니다.')}</div>`;
+  let h=!V.appr?'<div class="note">결재 현황입니다. 결재는 부서장 비밀번호로 들어온 기기에서만 할 수 있습니다.</div>':`<div class="row" style="margin-bottom:10px"><span class="sp"></span><button class="btn sec sm" data-a="logout">이 기기에서 로그아웃</button></div><div class="card"><h3>부서장 서명</h3>${signPad(sg,'처음 한 번만 아래 칸에 서명해 저장해 두세요. 다음부터는 ‘확인’만 누르면 이 서명이 결의서 부서부장 칸에 들어갑니다.')}</div>`;
   if(!ds_.length)return h+'<p class="empty">결재를 기다리는 지출결의서가 없습니다.</p>';
   return h+ds_.map(d=>{const w=S.weeks[d],L=rcs(d),total=L.reduce((a,r)=>a+(+r.amount||0),0),ok=!!w.sg.appr;
     return `<div class="card${ok?'':' hl'}"><div class="row"><h3 style="margin:0">${md(d)} 주일애찬 지출결의서</h3><span class="sp"></span>${ok?'<span class="tag g">결재 완료</span>':'<span class="tag r">결재 대기</span>'}</div><p class="sub">청구인 ${esc(c.who)} · ${esc(c.dept)}부 · 청구일 ${md(w.sg.date||d)}</p>
     ${L.map((r,i)=>`<div class="rc">${r.photo?`<img data-ph="${r.id}" alt="" data-a="rcView" data-id="${r.id}">`:''}<div class="tn"><b>${i+1}. ${esc(r.desc)}</b><div class="sub">${md(r.date)}${r.photo?' · 사진을 누르면 크게 보입니다':' · 영수증 사진 없음'}</div></div><b class="am">${won(r.amount)}</b></div>`).join('')}
     <div class="row" style="padding:10px 0"><b>청구 금액</b><span class="sp"></span><b>${won(total)}</b></div>
-    ${ok?`<p class="sub">${md(ds(new Date(w.sg.apprAt)))} 확인함</p>`:`<button class="btn big" data-a="apOk" data-d="${d}">확인 (결재 서명 넣기)</button>`}
-    ${V.pdf&&V.pdf.d===d?'<div style="margin-top:12px">'+pdfBtns()+'</div>':`<div class="row" style="margin-top:10px"><button class="btn sec" data-a="apBuild" data-d="${d}">${ok?'결재된 PDF 만들기':'결의서 미리 보기'}</button>${ok?`<span class="sp"></span><button class="btn warn sm" data-a="apUndo" data-d="${d}">결재 취소</button>`:''}</div>`}</div>`}).join('');
+    ${ok?`<p class="sub">${md(ds(new Date(w.sg.apprAt)))} 확인함</p>`:(V.appr?`<button class="btn big" data-a="apOk" data-d="${d}">확인 (결재 서명 넣기)</button>`:'<p class="sub">부서장 확인 대기 중</p>')}
+    ${V.pdf&&V.pdf.d===d?'<div style="margin-top:12px">'+pdfBtns()+'</div>':`<div class="row" style="margin-top:10px"><button class="btn sec" data-a="apBuild" data-d="${d}">${ok?'결재된 PDF 만들기':'결의서 미리 보기'}</button>${ok&&V.appr?`<span class="sp"></span><button class="btn warn sm" data-a="apUndo" data-d="${d}">결재 취소</button>`:''}</div>`}</div>`}).join('');
 };
 VIEW.claim=()=>{
   const o=curYm(),su=sundays(o.y,o.m);if(!su.includes(V.week))V.week=su.find(d=>d>=today())||su.at(-1);
@@ -741,7 +750,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(e
 document.addEventListener('change',e=>{const el=e.target.closest('[data-c]');if(el&&A[el.dataset.c])A[el.dataset.c](el,e)});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='pw'){e.preventDefault();A.login()}if(e.target.id==='td'||e.target.id==='tq'){e.preventDefault();A.todoAdd()}});
 render();
-if(location.hash==='#appr'&&!V.admin&&!V.appr)A.mode();
+if(location.hash==='#appr'&&!V.role)A.mode();
 if(REMOTE_URL){pull(true);setInterval(()=>{if(!document.hidden)pull()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
 </script>
 </body>
