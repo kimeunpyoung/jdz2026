@@ -96,6 +96,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .rc{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}.rc img{width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#eee;cursor:pointer;flex:0 0 auto}.rc .tn{flex:1;min-width:0}
 #cw{position:relative;display:inline-block;overflow:hidden;touch-action:none;line-height:0;border:1px solid var(--line);user-select:none}#ci{display:block;max-width:100%;max-height:52vh;pointer-events:none}#cb{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.5);pointer-events:none}#cb i{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--pri);border:3px solid #fff}#cb i:nth-child(1){left:-12px;top:-12px}#cb i:nth-child(2){right:-12px;top:-12px}#cb i:nth-child(3){left:-12px;bottom:-12px}#cb i:nth-child(4){right:-12px;bottom:-12px}
 .sb{border:1px solid var(--line);background:#fff;border-radius:18px;padding:7px 12px;margin:3px 4px 3px 0;cursor:pointer;font-size:.9rem}.sb small{color:var(--sub);font-size:.74rem}.sb.low{border-color:var(--bad);color:var(--bad)}.sb.in{background:var(--pri-l);color:var(--pri);cursor:default}
+.ing .us{grid-column:1/-1;font-size:.88rem;background:var(--pri-l);border-radius:8px;padding:5px 9px}
 a.cp{color:var(--pri);font-size:.82rem;white-space:nowrap}
 .note{background:var(--acc-l);border-radius:10px;padding:10px 12px;font-size:.88rem;margin-bottom:14px}
 td .vb .btn{display:block;margin:3px 0 3px auto}.show-s{display:none}.todo .am{margin-left:auto}
@@ -610,9 +611,11 @@ VIEW.buy=()=>{
 /* ───────── 관리자: 재료 ───────── */
 VIEW.stock=()=>{
   const L=Object.entries(S.ings).sort((a,b)=>ICATS.indexOf(a[1].cat)-ICATS.indexOf(b[1].cat)),low=L.filter(([,g])=>g.min>0&&g.stock<g.min);
-  let h=`<div class="row" style="margin-bottom:12px"><h2 style="margin:0">재료 관리</h2><span class="sp"></span><button class="btn sm" data-a="ingEdit">+ 새 재료</button></div>`;
+  const ns=nextSunday(),nw=W(ns),NU=nw.used?{}:need(ns),nUse=Object.keys(NU).filter(k=>S.ings[k]).length;
+  let h=`<input type="search" id="iq" class="w" style="margin-bottom:10px;font-size:1.05rem;padding:11px 12px" placeholder="🔍 재료 이름 검색" value="${esc(V.iq||'')}" aria-label="재료 검색"><div class="row" style="margin-bottom:12px"><h2 style="margin:0">재료 관리</h2><label class="sub"><input type="checkbox" id="iu" ${V.iu?'checked':''} data-c="ingOnly"> 이번 주 쓰는 재료만 (${nUse})</label><span class="sp"></span><button class="btn sm" data-a="ingEdit">+ 새 재료</button></div>
+  <p class="sub" style="margin:-4px 2px 10px">${nw.used?`${md(ns)} 식단은 이미 재고에서 차감했습니다.`:nUse?`${md(ns)} 식단 기준으로 예상 사용량과 쓰고 남을 양을 보여 줍니다.`:`${md(ns)} 식단이 아직 없어 예상 사용량이 없습니다.`} 실제 남은 양이 다르면 재고 숫자를 고쳐 주세요. 차감한 뒤에 고치면, 그 메뉴의 사용량을 다음부터 그만큼으로 바꿀지 물어봅니다.</p>`;
   if(low.length)h+=`<div class="note">재고 부족: ${low.map(([,g])=>esc(g.name)+' '+num(g.stock)+g.unit).join(', ')}</div>`;
-  h+='<div class="note">금액 계산에는 <b>거래처 단가</b>를 먼저 쓰고, 없으면 <b>참고 시세</b>를 씁니다. 참고 시세는 자동으로 갱신되지 않으니 ‘쿠팡 시세’를 눌러 확인한 뒤 고쳐 주세요.</div><div class="card">'+L.map(([k,g])=>`<div class="ing${g.min>0&&g.stock<g.min?' low':''}"><div class="nm"><b>${esc(g.name)}</b> <span class="sub">${g.cat}</span></div><label class="sub">재고 <input class="n" type="number" step="0.5" value="${num(g.stock)}" data-c="ingF" data-f="stock" data-k="${k}"> ${esc(g.unit)}</label><label class="sub">최소 <input class="n" type="number" min="0" step="0.5" value="${num(g.min)}" data-c="ingF" data-f="min" data-k="${k}"></label><div><span class="sub">거래처</span> ${g.vprice>0?`<b>${won(g.vprice)}</b><div class="sub">${esc(g.vendor||'')}</div>`:'<span class="sub">미입력</span>'}</div><div><span class="sub">참고</span> ${won(g.price)}${refNote(g)}<div>${refLink(g)}</div></div><button class="btn sec sm ed" data-a="ingEdit" data-k="${k}">수정</button></div>`).join('')+
+  h+='<div class="note">금액 계산에는 <b>거래처 단가</b>를 먼저 쓰고, 없으면 <b>참고 시세</b>를 씁니다. 참고 시세는 자동으로 갱신되지 않으니 ‘쿠팡 시세’를 눌러 확인한 뒤 고쳐 주세요.</div><div class="card">'+L.map(([k,g])=>`<div class="ing${g.min>0&&g.stock<g.min?' low':''}" data-n="${esc(g.name.toLowerCase())}" data-u="${NU[k]?1:0}"><div class="nm"><b>${esc(g.name)}</b> <span class="sub">${g.cat}</span></div><label class="sub">재고 <input class="n" type="number" step="0.5" value="${num(g.stock)}" data-c="ingF" data-f="stock" data-k="${k}"> ${esc(g.unit)}</label><label class="sub">최소 <input class="n" type="number" min="0" step="0.5" value="${num(g.min)}" data-c="ingF" data-f="min" data-k="${k}"></label><div><span class="sub">거래처</span> ${g.vprice>0?`<b>${won(g.vprice)}</b><div class="sub">${esc(g.vendor||'')}</div>`:'<span class="sub">미입력</span>'}</div><div><span class="sub">참고</span> ${won(g.price)}${refNote(g)}<div>${refLink(g)}</div></div><button class="btn sec sm ed" data-a="ingEdit" data-k="${k}">수정</button>${NU[k]?`<div class="us">이번 주 예상 사용 <b>${num(NU[k])}${esc(g.unit)}</b> → ${g.stock-NU[k]>=0?`쓰고 남음 <b>${num(g.stock-NU[k])}${esc(g.unit)}</b>`:`<b class="neg">${num(NU[k]-g.stock)}${esc(g.unit)} 부족</b>`}</div>`:''}</div>`).join('')+
     `<div class="row" style="padding-top:12px"><b>재고 자산 합계</b><span class="sp"></span><b>${won(L.reduce((a,[,g])=>a+g.stock*eff(g),0))}</b></div></div>`;
   return h;
 };
@@ -785,11 +788,18 @@ const A={
   buyAdd(el){if(el.value)A.buySet(el.value,()=>{})},
   buyAddK(el){A.buySet(el.dataset.k,()=>{});toast(S.ings[el.dataset.k].name+'을(를) 매입 목록에 넣었습니다')},
   buyRm(el){const w=getW(V.week),b=w.buy[el.dataset.k];if(b?.done){S.ings[el.dataset.k].stock=num(S.ings[el.dataset.k].stock-b.qty);commit('ings',el.dataset.k)}delete w.buy[el.dataset.k];commit('weeks',V.week);render()},
-  useDo(){const d=V.week,w=getW(d),n=need(d);if(!confirm(md(d)+' 식단에 쓴 재료를 재고에서 뺄까요?'))return;w.used={};for(const k in n){const g=S.ings[k];if(!g)continue;const u=num(Math.min(Math.max(g.stock,0),n[k]));if(u>0){w.used[k]=u;g.stock=num(g.stock-u);commit('ings',k)}}w.used._=1;commit('weeks',d);render();toast('재고에서 차감했습니다')},
-  useUndo(){const d=V.week,w=getW(d);for(const k in w.used)if(S.ings[k]){S.ings[k].stock=num(S.ings[k].stock+w.used[k]);commit('ings',k)}delete w.used;commit('weeks',d);render()},
+  useDo(){const d=V.week,w=getW(d),n=need(d);if(!confirm(md(d)+' 식단에 쓴 재료를 재고에서 뺄까요?'))return;w.used={};w.usedN={};delete w.cal;for(const k in n){if(S.ings[k])w.usedN[k]=num(n[k]);const g=S.ings[k];if(!g)continue;const u=num(Math.min(Math.max(g.stock,0),n[k]));if(u>0){w.used[k]=u;g.stock=num(g.stock-u);commit('ings',k)}}w.used._=1;commit('weeks',d);render();toast('재고에서 차감했습니다')},
+  useUndo(){const d=V.week,w=getW(d);for(const k in w.used)if(S.ings[k]){S.ings[k].stock=num(S.ings[k].stock+w.used[k]);commit('ings',k)}delete w.used;delete w.usedN;delete w.cal;commit('weeks',d);render()},
   print(){print()},
   // 재료
-  ingF(el){const g=S.ings[el.dataset.k];g[el.dataset.f]=+el.value||0;commit('ings',el.dataset.k);render()},
+  ingOnly(el){V.iu=el.checked;ingFilter()},
+  ingF(el){const k=el.dataset.k,g=S.ings[k],old=+g[el.dataset.f]||0,v=+el.value||0;g[el.dataset.f]=v;commit('ings',k);
+    if(el.dataset.f==='stock'&&v!==old){ // 차감 뒤에 재고를 고치면 → 그 메뉴의 실제 사용량으로 배움
+      const d=Object.keys(S.weeks).filter(x=>S.weeks[x].used&&S.weeks[x].used[k]>0).sort().at(-1),w=d&&S.weeks[d];
+      if(w&&!(w.cal&&w.cal[k])){const exp=+(w.usedN&&w.usedN[k])||w.used[k],act=num(w.used[k]-(v-old)),ds=w.dishes.filter(i=>S.dishes[i]&&S.dishes[i].ing[k]>0);
+        if(exp>0&&act>0&&ds.length&&Math.abs(act-exp)/exp>.03&&confirm(`${md(d)} 식단에서 ${g.name}을(를) ${num(exp)}${g.unit} 쓴 것으로 계산했습니다.\n고친 재고대로면 실제로는 ${act}${g.unit}을(를) 썼습니다.\n\n다음부터 ${ds.map(i=>S.dishes[i].name).join(', ')}에 이만큼(${Math.round(act/exp*100)}%)만 차감할까요?\n(취소를 누르면 재고 숫자만 고칩니다)`)){
+          ds.forEach(i=>{const x=S.dishes[i];x.ing[k]=Math.max(.01,+(x.ing[k]*act/exp).toFixed(2));delete x.auto;commit('dishes',i)});(w.cal=w.cal||{})[k]=1;commit('weeks',d);render();return toast(`다음부터 ${ds.map(i=>S.dishes[i].name).join(', ')}의 ${g.name} 사용량을 바꿔 계산합니다`)}}}
+    render()},
   ingEdit(el){const k=el.dataset.k,g=k?S.ings[k]:{name:'',unit:'kg',price:0,cat:'채소',stock:0,min:0};ED={k};
     dlg(`<h3>${k?'재료 수정':'새 재료'}</h3><label class="f">이름<input type="text" id="gn" value="${esc(g.name)}"></label><label class="f">분류<select id="gc">${ICATS.map(c=>`<option ${c===g.cat?'selected':''}>${c}</option>`).join('')}</select></label><label class="f">단위 (kg, 개, 단, 모, 판 …)<input type="text" id="gu" value="${esc(g.unit)}"></label><label class="f">매입처 (거래처 이름)<input type="text" id="gv" list="vl" maxlength="30" value="${esc(g.vendor||'')}" placeholder="예: ○○정육점, 농협 하나로마트"><datalist id="vl">${[...new Set(Object.values(S.ings).map(x=>x.vendor).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}</datalist></label><label class="f">거래처 단가 (단위당, 원) — 입력하면 계산에 이 값을 씁니다<input type="number" id="gvp" min="0" step="100" value="${+g.vprice||''}" placeholder="비워 두면 참고 시세로 계산"></label><label class="f">참고 시세 (단위당, 원) ${k?cpLink(g.name):''}<input type="number" id="gp" min="0" step="100" value="${g.price}"></label><label class="f">참고한 상품 이름 (근거)<input type="text" id="grn" maxlength="60" value="${esc(g.refName||'')}" placeholder="예: ○○ 사각어묵 1kg"></label><label class="f">그 상품의 주소 — 쿠팡 상품 화면에서 ‘공유 → 링크 복사’ 후 붙여넣기<input type="text" id="gru" maxlength="400" value="${esc(g.refUrl||'')}" placeholder="https://www.coupang.com/vp/products/…"></label>${dfoot('ingSave','저장',k?'<button class="btn warn" data-a="ingDel">삭제</button>':'')}`)},
   ingSave(){const name=$('#gn').value.trim();if(!name)return toast('이름을 적어 주세요');const ru=$('#gru').value.trim();if(ru&&!okUrl(ru))return toast('상품 주소는 https:// 로 시작해야 합니다');const k=ED.k||'g'+uid(),o=S.ings[k]||{},rn=$('#grn').value.trim(),np=+$('#gp').value||0,chg=np!==o.price||rn!==(o.refName||'')||ru!==(o.refUrl||'');S.ings[k]=Object.assign(S.ings[k]||{stock:0,min:0},{name,cat:$('#gc').value,unit:$('#gu').value.trim()||'kg',price:+$('#gp').value||0,vendor:$('#gv').value.trim(),vprice:+$('#gvp').value||0,refName:rn,refUrl:ru,refDate:chg&&(rn||ru)?today():o.refDate||''});commit('ings',k);dclose();render()},
@@ -933,7 +943,8 @@ function cropBind(){const w=$('#cw');let h=null;cropShow();
   w.onpointermove=e=>{if(!h)return;const[x,y]=pos(e),c=ED.crop;c[h[0]]=h[0]?Math.max(x,c[0]+.12):Math.min(x,c[2]-.12);c[h[1]]=h[1]===3?Math.max(y,c[1]+.12):Math.min(y,c[3]-.12);cropShow()};
   w.onpointerup=w.onpointercancel=()=>{h=null}}
 async function cropApply(src,c){if(!c||(c[0]<.01&&c[1]<.01&&c[2]>.99&&c[3]>.99))return src;const im=await loadImg(src),cv=document.createElement('canvas'),sx=c[0]*im.width,sy=c[1]*im.height;cv.width=Math.round((c[2]-c[0])*im.width);cv.height=Math.round((c[3]-c[1])*im.height);cv.getContext('2d').drawImage(im,sx,sy,cv.width,cv.height,0,0,cv.width,cv.height);return cv.toDataURL('image/jpeg',.82)}
-function afterRender(){
+function ingFilter(){const q=(V.iq||'').trim().toLowerCase();document.querySelectorAll('.ing[data-n]').forEach(e=>{e.style.display=(!q||e.dataset.n.includes(q))&&(!V.iu||e.dataset.u==='1')?'':'none'})}
+function afterRender(){ingFilter();
   document.querySelectorAll('img[data-ph]').forEach(async im=>{const v=await photoGet(im.dataset.ph);if(v)im.src=v;else im.alt='사진 없음'});
   const cv=$('#sg');if(!cv)return;const x=cv.getContext('2d');x.lineWidth=5;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#111';let on=false;V.signDirty=false;
   const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
@@ -1012,6 +1023,7 @@ Object.assign(A,{
 });
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&A[el.dataset.a])A[el.dataset.a](el,e)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-c]');if(el&&A[el.dataset.c])A[el.dataset.c](el,e)});
+document.addEventListener('input',e=>{if(e.target.id==='iq'){V.iq=e.target.value;ingFilter()}});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='pw'){e.preventDefault();A.login()}if(e.target.id==='td'||e.target.id==='tq'){e.preventDefault();A.todoAdd()}if(e.target.classList.contains('dnm')){e.preventDefault();A.addDishName(e.target)}});
 render();
 if(location.hash==='#appr'&&!V.role)A.mode();
