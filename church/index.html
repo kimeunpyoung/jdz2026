@@ -37,7 +37,7 @@ h3{font-size:1rem;margin-bottom:8px}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--pri-l);border-radius:20px;padding:5px 10px 5px 6px;margin:3px 4px 3px 0;font-size:.95rem}
 .chip i{font-style:normal;font-size:.72rem;background:var(--pri);color:#fff;border-radius:10px;padding:1px 7px}
 u.lk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
-.chip small{font-size:.7rem;color:var(--sub);white-space:nowrap}
+.chip{flex-wrap:wrap;max-width:100%}.chip small{font-size:.7rem;color:var(--sub)}
 .chip u{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .chip button{border:0;background:none;cursor:pointer;color:var(--sub);font-size:1rem;line-height:1;padding:0 2px}
 .tag{display:inline-block;font-style:normal;font-size:.72rem;border-radius:10px;padding:1px 7px;background:var(--acc-l);color:var(--acc);margin-left:3px}
@@ -301,7 +301,12 @@ const DISH_SEED=`쌀밥|밥||rice:11
 떡만두국|일품|fa,wi|
 곤드레밥|밥||
 어린이 소시지볶음|부찬||ham:0.35,oil:0.05
-치킨너겟|부찬||nugget:0.7,oil:0.2`;
+치킨너겟|부찬||nugget:0.7,oil:0.2
+가리비미역국|국||miyeok:0.5,garlic:0.2,gukganjang:0.5
+소고기미역국|국||miyeok:0.5,beefs:3,garlic:0.2,gukganjang:0.5
+콩나물비빔밥|일품||rice:11,kongnamul:8,beefs:1.5,ganjang:0.8,sesame:0.2
+멸치땅콩볶음|부찬||anchovy:1.5,sugar:0.3,oil:0.3
+열무시래기된장국|국|su|siraegi:4,doenjang:1.5,anchovy:0.3`;
 const NOSOUP=['잔치국수','떡국','묵밥','떡만두국'];
 // 2026년 1~9월 수기 기록 (10월 없음): 날짜|실제 지출|메뉴|주일 메모|수량 메모
 const HIST=`2026-01-04|431400|떡국,콩나물무침,배추김치||떡국떡 30kg→35kg / 양지 4kg, 콩나물 3.5kg×3, 대파, 쪽파, 계란 2판, 표고 1kg
@@ -324,24 +329,24 @@ const HIST=`2026-01-04|431400|떡국,콩나물무침,배추김치||떡국떡 30k
 2026-05-03|499300|열무김치비빔밥,콩나물무침,강된장,콩나물국,계란후라이|어린이주일 (교인 100인분 식사)|열무김치 10kg / 콩나물무침 3.5kg×2.5박스 / 강된장 우렁 5kg / 콩나물국 3.5kg×1.5박스
 2026-05-10|207520|아욱국,오이지무침,애호박볶음,단호박샐러드|어버이주일|아욱 8kg / 오이지 60개 무침 / 호박 10kg / 단호박 10kg
 2026-05-17|691370|배추국,제육볶음,상추쌈,숙주나물|교사주일|배추 3통 / 목살 8kg + 앞다리 6kg 총 14kg / 청상추·적상추 각 4kg / 쌈장 / 숙주 3.5kg×3박스 / 야채 220,500원
-2026-05-24|387720|김치찌개,멸치볶음,마늘쫑볶음,계란찜||목전지 4.5kg / 멸치 1박스 + 우도땅콩 1kg / 마늘쫑 10kg / 계란 6.5판 / 야채 183,800원
+2026-05-24|387720|김치찌개,멸치땅콩볶음,마늘쫑볶음,계란찜||목전지 4.5kg / 멸치 1박스 + 우도땅콩 1kg / 마늘쫑 10kg / 계란 6.5판 / 야채 183,800원
 2026-05-31|254100|비빔밥,콩나물국||콩나물국 1BOX / 오이 10kg / 가지 7kg→10kg / 콩나물 3.5kg 3BOX / 돼지고기 3kg 볶은 고추장 / 야채 47,000 − 반품 32,000 = 15,000원
 2026-06-07|509190|갈비미역국,부추전,오이피클,돼지간장불고기||갈비 4kg, 미역 500g / 부추 8단→6단(적당), 튀김가루 4kg / 돼지간장불고기 14kg
 2026-06-14|263900|얼갈이된장국,도라지오이무침,취나물||얼갈이 배추 8kg / 취나물 12kg (4kg 3박스)
 2026-06-21|268590|오이냉국,두부조림,숙주나물||오이 17개, 미역 반 봉지 / 두부 3kg×8 / 숙주 3BOX
 2026-06-28|194320|짜장밥,오이지무침,단무지무침||감자 5kg, 호박 10개, 새송이 2pack, 양지 3kg / 단무지 2
-2026-07-05|237590|시래기된장국,잡채,물미역|맥추감사주일|열무시래기 된장국(재고 이용) / 잡채 3kg→4kg (당근 5, 시금치 3단, 파프리카 빨3·노3) / 물미역(재고 이용)
+2026-07-05|237590|열무시래기된장국,잡채,물미역|맥추감사주일|열무시래기 된장국(재고 이용) / 잡채 3kg→4kg (당근 5, 시금치 3단, 파프리카 빨3·노3) / 물미역(재고 이용)
 2026-07-12|389070|오이냉국,두부김치,감자조림||오이 15개, 미역 반 봉지 / 두부 3kg×7, 김치 2통
 2026-07-19|290050|육개장,애호박볶음,청포묵||국거리 96,000원 / 야채 외 158,000원 (숙주, 양파, 대파 3, 호박, 고춧가루, 가지 등)
 2026-07-26|437340|돈가스,배추김치,북어국,가지볶음,오이피클|새벽부·어린이부 돈가스 식사|북어 1kg / 가지 8kg×3BOX (2박스가 적당)
 2026-08-02|340610|카레라이스,단무지무침,오이고추||감자 10kg, 호박 10개, 당근 3, 소고기 3kg / 단무지 4kg / 아삭이 오이고추 10kg→8kg / 카레 2.5kg + 3BOX
 2026-08-09|175300|순두부찌개,콩나물무침,미역줄기볶음,배추김치||순두부 60, 고기 1kg, 가리비살 2kg / 콩나물 3.5kg 3박스 / 미역줄기 10kg
 2026-08-16|223850|우거지국,곤드레밥,무생채,애호박볶음,배추김치||곤드레밥 + 양념장 / 무 大 4 / 호박 30개
-2026-08-23|334600|미역국,메추리알조림,콩나물무침||미역국(가리비살) / 메추리알 8kg + 새송이 / 콩나물 3BOX, 대파 / 쓰레기통·소쿠리 구매
+2026-08-23|334600|가리비미역국,메추리알조림,콩나물무침||미역국(가리비살) / 메추리알 8kg + 새송이 / 콩나물 3BOX, 대파 / 쓰레기통·소쿠리 구매
 2026-08-30|350350|얼갈이된장국||얼갈이 8kg
-2026-09-06|297510|김치콩나물국,잡채,멸치볶음||잡채 4kg (새송이 2kg 또는 표고 2kg) / 멸치땅콩볶음 멸치 1박스
-2026-09-13|331000|배추국,콩나물밥,계란후라이||콩나물 비빔밥 양념장: 다진 소고기 2kg, 실파 / 계란후라이 5판
-2026-09-20|177300|미역국,가지무침,무생채||고기 4kg / 가지 12kg / 무 大 4~5
+2026-09-06|297510|김치콩나물국,잡채,멸치땅콩볶음||잡채 4kg (새송이 2kg 또는 표고 2kg) / 멸치땅콩볶음 멸치 1박스
+2026-09-13|331000|배추국,콩나물비빔밥,계란후라이||콩나물 비빔밥 양념장: 다진 소고기 2kg, 실파 / 계란후라이 5판
+2026-09-20|177300|소고기미역국,가지무침,무생채||고기 4kg / 가지 12kg / 무 大 4~5
 2026-09-27|400050|떡만두국,콩나물무침,배추김치||만두 김치 7 + 고기 7봉지 (1봉지 20개입), 떡 13kg이 적당(많이 남음)`;
 
 /* ───────── 유틸 ───────── */
@@ -440,6 +445,9 @@ function normalize(s){
   if(!s.settings.h26k){for(const k in b.ings)if(!s.ings[k])s.ings[k]=b.ings[k];const hv=new Set(Object.values(s.dishes).map(d=>d.name));for(const id in b.dishes)if(isKid(b.dishes[id])&&!hv.has(b.dishes[id].name))s.dishes[s.dishes[id]?'k'+id:id]=b.dishes[id];
     if(+s.settings.servings===100)s.settings.servings=130;for(const d in s.weeks)if(s.weeks[d].hist&&+s.weeks[d].servings===100)s.weeks[d].servings=130;s.settings.h26k=1}
   if(!s.settings.h26q){for(const id in s.dishes){const d=s.dishes[id];if(d.name==='어린이 소시지볶음'&&d.ing.ham===2)d.ing={ham:.35,oil:.05};if(d.name==='치킨너겟'&&d.ing.nugget===2.5)d.ing={nugget:.7,oil:.2}}s.settings.h26q=1}
+  if(!s.settings.h26v){const VAR=['가리비미역국','소고기미역국','콩나물비빔밥','멸치땅콩볶음','열무시래기된장국'],nm=n=>Object.keys(s.dishes).find(i=>s.dishes[i].name===n);
+    for(const id in b.dishes)if(VAR.includes(b.dishes[id].name)&&!nm(b.dishes[id].name))s.dishes[s.dishes[id]?'v'+id:id]=b.dishes[id];
+    [['2026-08-23','미역국','가리비미역국'],['2026-09-20','미역국','소고기미역국'],['2026-09-13','콩나물밥','콩나물비빔밥'],['2026-09-06','멸치볶음','멸치땅콩볶음'],['2026-05-24','멸치볶음','멸치땅콩볶음'],['2026-07-05','시래기된장국','열무시래기된장국']].forEach(([d,a,c])=>{const w=s.weeks[d],x=nm(a),y=nm(c);if(w&&w.hist&&x&&y&&Array.isArray(w.dishes)&&w.dishes.includes(x)&&!w.dishes.includes(y))w.dishes=w.dishes.map(i=>i===x?y:i)});s.settings.h26v=1}
   if(!s.settings.h26t){for(const k in b.ings)if(!s.ings[k])s.ings[k]=b.ings[k];const g=s.ings;if(g.garlic&&g.garlic.cat==='채소')g.garlic.cat='양념';if(g.sesameseed?.name==='참깨')g.sesameseed.name='볶은참깨';if(g.fishsauce?.name==='액젓')g.fishsauce.name='멸치액젓';s.settings.h26t=1}
   if(!s.settings.h26s){for(const k in b.ings)if(!s.ings[k])s.ings[k]=b.ings[k];s.settings.h26s=1}
   if(!s.settings.h26r){for(const id in s.dishes){const d=s.dishes[id];if(!Object.keys(d.ing||{}).length){const g=guessDish(d.name,s.ings);if(Object.keys(g.ing).length){d.ing=g.ing;d.auto=true}}}s.settings.h26r=1}
@@ -497,8 +505,13 @@ function totals(pred){
 }
 
 // 그 메뉴를 d 이전 1년 동안 언제·몇 번 했는지
-function dishHist(id,d){const t=pd(d),f=ds(new Date(t.getFullYear()-1,t.getMonth(),t.getDate())),L=Object.keys(S.weeks).filter(x=>x<d&&x>=f&&S.weeks[x].dishes.includes(id)).sort();return{n:L.length,last:L.at(-1)}}
-const dhText=(id,d)=>{const h=dishHist(id,d);return h.n?`최근 ${md(h.last).replace('월 ','/').replace('일','')} · 1년간 ${h.n+1}번째`:'1년간 처음'};
+// 같은 계열(미역국·된장국·김치국…)은 종류를 합쳐서 센다
+const FAM=[['미역국',/미역국$/],['된장국',/된장국$/],['김치국·찌개',/김치.*(국|찌개)$/],['콩나물국',/콩나물국$/],['무국',/무국$/],['떡국',/^떡.*국$/],['제육·돼지불고기',/제육|돼지.*불고기/],['소불고기',/불고기/],['비빔밥',/비빔밥$/],['잡채',/잡채$/],['멸치볶음',/멸치.*볶음$/],['메추리알',/메추리알/]];
+const famOf=n=>{for(const[k,rx]of FAM)if(rx.test(n))return k;return null};
+const famIds=id=>{const f=S.dishes[id]&&famOf(S.dishes[id].name);return f?Object.keys(S.dishes).filter(i=>famOf(S.dishes[i].name)===f):[id]};
+function dishHist(id,d){const t=pd(d),f=ds(new Date(t.getFullYear()-1,t.getMonth(),t.getDate())),F=famIds(id),L=Object.keys(S.weeks).filter(x=>x<d&&x>=f&&S.weeks[x].dishes.some(i=>F.includes(i))).sort(),last=L.at(-1);
+  return{n:L.length,last,fam:S.dishes[id]&&F.length>1?famOf(S.dishes[id].name):null,lastName:last?S.dishes[S.weeks[last].dishes.find(i=>F.includes(i))].name:''}}
+const dhText=(id,d)=>{const h=dishHist(id,d),dt=h.last?md(h.last).replace('월 ','/').replace('일',''):'';return h.fam?(h.n?`${h.fam} 1년간 ${h.n+1}번째 · 최근 ${dt} ${h.lastName}`:`${h.fam} 1년간 처음`):h.n?`최근 ${dt} · 1년간 ${h.n+1}번째`:'1년간 처음'};
 const revs=d=>Object.entries(S.reviews[d]||{}).map(([id,r])=>({id,d,...r}));
 const rate=L=>L.length?{n:L.length,a:L.reduce((x,r)=>x+(+r.stars||0),0)/L.length}:null;
 const star=r=>r?`<em class="st">★ ${r.a.toFixed(1)} <small>(${r.n})</small></em>`:'';
@@ -646,7 +659,7 @@ VIEW.stats=()=>{
   return h;
 };
 /* ───────── 관리자: 메뉴추천 ───────── */
-function gapWeeks(id,d,extra){let g=99;const t=pd(d).getTime();const chk=(x,ids)=>{if(x!==d&&ids.includes(id))g=Math.min(g,Math.abs(pd(x).getTime()-t)/6048e5)};for(const x in S.weeks)chk(x,S.weeks[x].dishes);for(const x in extra)chk(x,extra[x].dishes);return g}
+function gapWeeks(id,d,extra){let g=99;const t=pd(d).getTime();const F=famIds(id),chk=(x,ids)=>{if(x!==d&&ids.some(i=>F.includes(i)))g=Math.min(g,Math.abs(pd(x).getTime()-t)/6048e5)};for(const x in S.weeks)chk(x,S.weeks[x].dishes);for(const x in extra)chk(x,extra[x].dishes);return g}
 function stockFrac(d){let tot=0,cov=0;for(const k in d.ing){const g=S.ings[k];if(!g)continue;const c=d.ing[k]*eff(g);tot+=c;if(g.stock>0)cov+=c*Math.min(1,g.stock/(d.ing[k]*S.settings.servings/100||1))}return tot?cov/tot:0}
 const MEATRX=/제육|불고기|돈가스|닭|수육|갈비|소세지|두부김치/;
 const isMeat=d=>MEATRX.test(d.name)||['pork','beefs','beefb','chicken','ham'].some(k=>(d.ing||{})[k]>=3);
