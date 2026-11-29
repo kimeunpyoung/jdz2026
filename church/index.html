@@ -109,6 +109,7 @@ a.cp{color:var(--pri);font-size:.82rem;white-space:nowrap}
 const REMOTE_URL = '';   // 예: 'https://my-church-default-rtdb.firebaseio.com'
 
 const OWNER_PIN = '9999';      // 총괄(김은평) 비밀번호: 관리자 화면 전체 + 결재 현황
+const TEST_FIN_PIN = '3333';   // 테스트 기간용 재무부장 비밀번호. 테스트가 끝나면 '' 로 비우세요.
 const TEST_APPR_PIN = '2222';  // 테스트 기간용 부장(결재자) 비밀번호. 테스트가 끝나면 '' 로 비우세요.
 const TEST_PIN = '1111';  // 테스트 기간용 관리자 비밀번호. 테스트가 끝나면 '' 로 비우세요.
 const LS='aechan-v1', CATS=['밥','국','주찬','부찬','김치','일품','후식'], SEAS={sp:'봄',su:'여름',fa:'가을',wi:'겨울'};
@@ -265,7 +266,8 @@ function normalize(s){
 let S=normalize(store.get(LS));
 let ME=Object.assign({name:'',ids:[],rev:[]},store.get('aechan-me')||{});
 const V={role:store.get('aechan-role'),asMember:false,tab:null,ym:{},week:null,rec:null,dishMgr:false,recOpt:{dessert:false}};
-function applyRole(){const r=V.role,m=V.asMember;V.admin=!m&&(r==='staff'||r==='owner');V.appr=!m&&r==='appr';V.owner=!m&&r==='owner'}
+const AK={appr:'부서부장',fin:'재무부장'};
+function applyRole(){const r=V.role,m=V.asMember;V.admin=!m&&(r==='staff'||r==='owner');V.appr=!m&&(r==='appr'||r==='fin');V.ak=r==='fin'?'fin':'appr';V.owner=!m&&r==='owner'}
 applyRole();
 function saveLocal(){store.set(LS,S)}
 let pending=0;
@@ -319,7 +321,7 @@ const monthNav=()=>{const o=curYm();return `<div class="mnav"><button data-a="ym
 function render(){
   const tabs=V.owner?[...TABS_A.slice(0,-1),['appr','결재'],TABS_A.at(-1)]:V.admin?TABS_A:V.appr?[['appr','결재']]:TABS_M;if(!tabs.some(t=>t[0]===V.tab))V.tab=tabs[0][0];
   document.title=S.settings.church+' 애찬';
-  $('#hT').innerHTML='사회봉사부 애찬팀<small>'+(V.owner?'총괄 · 김은평':V.admin?'담당자':V.appr?'부서장 결재':'주일 애찬 안내')+'</small>';
+  $('#hT').innerHTML='사회봉사부 애찬팀<small>'+(V.owner?'총괄 · 김은평':V.admin?'담당자':V.appr?AK[V.ak]+' 결재':'주일 애찬 안내')+'</small>';
   $('#hM').textContent=!V.role?'관리자':V.asMember?'관리자 화면':'교인 화면';
   $('#nav').innerHTML=tabs.map(t=>`<button class="${t[0]===V.tab?'on':''}" data-a="tab" data-t="${t[0]}">${t[1]}</button>`).join('');
   $('#main').innerHTML=VIEW[V.tab]();afterRender();
@@ -483,7 +485,7 @@ VIEW.set=()=>{
   const s=S.settings,f=(k,l,t='text',x='')=>`<label class="f">${l}<input type="${t}" value="${esc(s[k])}" data-c="setF" data-f="${k}" ${x}></label>`;
   return `<h2>설정</h2>${TEST_PIN?`<div class="note">테스트 기간이라 비밀번호 ${TEST_PIN}로도 들어올 수 있습니다. 실제 사용 전에 꼭 꺼 주세요.</div>`:''}
   <div class="card">${f('church','교회 이름')}${f('servings','기본 식사 인원 (명)','number','min="1"')}${f('budget','1인 목표 식비 (원)','number','min="0" step="100"')}${f('slots','한 주에 받을 애찬헌금자 수','number','min="1" max="5"')}${f('guide','신도 안내 문구 (애찬헌금 표 위에 표시)')}${f('opening','시작 이월금 (원)','number','step="1000"')}</div>
-  <div class="card"><h3>관리자 비밀번호 변경</h3><div class="row"><input type="password" id="np" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><button class="btn sm" data-a="pin">변경</button></div><h3 style="margin-top:16px">부장(결재자) 비밀번호</h3><p class="sub" style="margin-bottom:6px">부장님이 이 비밀번호로 들어오면 결재 화면만 보입니다.${TEST_APPR_PIN?` 테스트 기간에는 ${TEST_APPR_PIN}로도 들어올 수 있습니다.`:''}</p><div class="row"><input type="password" id="np2" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><button class="btn sm" data-a="pin2">변경</button></div></div>
+  <div class="card"><h3>관리자 비밀번호 변경</h3><div class="row"><input type="password" id="np" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><button class="btn sm" data-a="pin">변경</button></div><h3 style="margin-top:16px">부장(결재자) 비밀번호</h3><p class="sub" style="margin-bottom:6px">부장님이 이 비밀번호로 들어오면 결재 화면만 보입니다.${TEST_APPR_PIN?` 테스트 기간에는 ${TEST_APPR_PIN}로도 들어올 수 있습니다.`:''}</p><div class="row"><input type="password" id="np2" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><button class="btn sm" data-a="pin2">변경</button></div><h3 style="margin-top:16px">재무부장 비밀번호</h3><p class="sub" style="margin-bottom:6px">부서부장 결재가 끝난 결의서를 확인합니다.${TEST_FIN_PIN?` 테스트 기간에는 ${TEST_FIN_PIN}로도 들어올 수 있습니다.`:''}</p><div class="row"><input type="password" id="np3" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><button class="btn sm" data-a="pin3">변경</button></div></div>
   <div class="card"><h3>자료 백업</h3><p class="sub" style="margin-bottom:10px">${REMOTE_URL?'서버와 동기화 중입니다. 모든 기기가 같은 자료를 봅니다.':'지금은 <b>이 기기에만</b> 저장됩니다. 신도들이 각자 휴대폰에서 같은 표를 보고 예약하려면 서버 연결이 필요합니다 (README 참고).'}</p><div class="row"><button class="btn sec" data-a="exp">백업 파일 내려받기</button><label class="btn sec" style="cursor:pointer">백업 불러오기<input type="file" accept=".json" hidden data-c="imp"></label><span class="sp"></span><button class="btn warn" data-a="reset">전체 초기화</button></div></div>
   <div class="card"><h3>이 기기 로그인</h3><p class="sub" style="margin-bottom:10px">이 기기는 비밀번호 없이 관리자 화면이 열립니다. 다른 사람과 같이 쓰는 기기라면 로그아웃해 주세요.</p><button class="btn warn" data-a="logout">이 기기에서 로그아웃</button></div>`;
 };
@@ -508,7 +510,7 @@ const A={
   dclose,
   mode(){if(V.role){V.asMember=!V.asMember;applyRole();V.tab=null;render();scrollTo(0,0);return}
     dlg(`<h3>관리자 로그인</h3><p class="sub" style="margin-bottom:10px">한 번 들어오면 이 기기에서는 다시 묻지 않습니다.</p><label class="f">비밀번호<input type="password" id="pw" autocomplete="current-password"></label>${dfoot('login','들어가기')}`);$('#pw').focus()},
-  login(){const v=$('#pw').value,role=OWNER_PIN&&v===OWNER_PIN?'owner':hash(v)===S.settings.pin||(TEST_PIN&&v===TEST_PIN)?'staff':(S.settings.apprPin&&hash(v)===S.settings.apprPin)||(TEST_APPR_PIN&&v===TEST_APPR_PIN)?'appr':null;
+  login(){const v=$('#pw').value,role=OWNER_PIN&&v===OWNER_PIN?'owner':hash(v)===S.settings.pin||(TEST_PIN&&v===TEST_PIN)?'staff':(S.settings.apprPin&&hash(v)===S.settings.apprPin)||(TEST_APPR_PIN&&v===TEST_APPR_PIN)?'appr':(S.settings.finPin&&hash(v)===S.settings.finPin)||(TEST_FIN_PIN&&v===TEST_FIN_PIN)?'fin':null;
     if(!role)return toast('비밀번호가 맞지 않습니다');V.role=role;V.asMember=false;store.set('aechan-role',role);applyRole();V.tab=null;dclose();render()},
   logout(){if(!confirm('이 기기에서 로그아웃할까요? 다음에 들어올 때 비밀번호를 다시 넣어야 합니다.'))return;V.role=null;V.asMember=false;localStorage.removeItem('aechan-role');applyRole();V.tab=null;render()},
   // 식단
@@ -588,6 +590,7 @@ const A={
   setF(el){const f=el.dataset.f;S.settings[f]=el.type==='number'?+el.value||0:el.value.trim();if(f==='slots')S.settings.slots=Math.min(5,Math.max(1,S.settings.slots));commit('settings');render()},
   pin(){const v=$('#np').value;if(v.length<4)return toast('4자 이상으로 정해 주세요');S.settings.pin=hash(v);commit('settings');render();toast('비밀번호를 바꿨습니다')},
   pin2(){const v=$('#np2').value;if(v.length<4)return toast('4자 이상으로 정해 주세요');if(hash(v)===S.settings.pin)return toast('관리자 비밀번호와 다르게 정해 주세요');S.settings.apprPin=hash(v);commit('settings');render();toast('부장 비밀번호를 정했습니다')},
+  pin3(){const v=$('#np3').value;if(v.length<4)return toast('4자 이상으로 정해 주세요');if(hash(v)===S.settings.pin||hash(v)===S.settings.apprPin)return toast('다른 비밀번호와 다르게 정해 주세요');S.settings.finPin=hash(v);commit('settings');render();toast('재무부장 비밀번호를 정했습니다')},
   exp(){dl('애찬-백업-'+today()+'.json',JSON.stringify(S),'application/json')},
   imp(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.settings||!x.dishes)throw 0;if(!confirm('지금 자료를 백업 파일 내용으로 모두 바꿀까요?'))return;S=normalize(x);saveLocal();rput('',S);render();toast('불러왔습니다')}catch(e){toast('백업 파일을 읽을 수 없습니다')}};r.readAsText(f)},
   reset(){if(confirm('식단·매입·헌금·결산 자료를 모두 지웁니다. 되돌릴 수 없습니다. 계속할까요?')&&confirm('정말 초기화할까요?')){const pin=S.settings.pin;S=seed();S.settings.pin=pin;saveLocal();rput('',S);render()}},
@@ -610,7 +613,7 @@ async function shrink(file){const src=await new Promise((res,rej)=>{const r=new 
   const im=await loadImg(src),k=Math.min(1,1500/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.75)}
 const rcs=d=>Object.entries(W(d).rc||{}).map(([id,r])=>({id,...r})).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.at||0)-(b.at||0));
-const SIGN_KEY='aechan-sign',signKey=()=>V.appr?'aechan-sign-appr':SIGN_KEY;
+const SIGN_KEY='aechan-sign',signKey=()=>V.appr?'aechan-sign-'+V.ak:SIGN_KEY;
 function han(n){n=Math.round(n);if(!n)return'영';const dg='영일이삼사오육칠팔구',u=['','십','백','천'],b=['','만','억','조'];let o='',g=0;
   while(n>0){const c=n%10000;if(c){let s='';String(c).split('').reverse().forEach((ch,i)=>{if(ch!=='0')s=dg[+ch]+u[i]+s});o=s+b[g]+o}n=Math.floor(n/10000);g++}return o}
 const FONT='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif';
@@ -625,6 +628,7 @@ function drawForm(x,ox,o){
   T(o.c.who,147,437,20,'left',100);
   if(o.sign){const b=SIGN_POS[o.pos]||SIGN_POS['청구인'];contain(x,o.sign,ox+b[0],b[1],b[2],b[3])}
   if(o.sign2){const b=SIGN_POS['부서부장'];contain(x,o.sign2,ox+b[0],b[1],b[2],b[3])}
+  if(o.sign3)contain(x,o.sign3,ox+536,191,93,64);
   const ring=(cx,cy,rx)=>{x.beginPath();x.ellipse(ox+cx,cy,rx,15,0,0,Math.PI*2);x.lineWidth=2.2;x.strokeStyle='#000';x.stroke()};
   if(o.c.kind==='가지급')ring(646,430,36);else if(o.c.kind==='결산')ring(570,430,27);o.c.recv==='현금수령'?ring(587,480,43):ring(681,480,43);
   const ac=(o.c.acct||'').trim();if(ac){x.font=`500 17px ${FONT}`;const i=ac.indexOf(' ');if(x.measureText(ac).width>188&&i>0){T(ac.slice(0,i),546,548,17,'left',188);T(ac.slice(i+1),546,574,17,'left',188)}else T(ac,546,561,17,'left',188)}
@@ -633,14 +637,14 @@ function drawForm(x,ox,o){
 }
 async function buildClaim(d){
   const c=S.settings.claim,list=rcs(d),total=list.reduce((a,r)=>a+(+r.amount||0),0),W_=1517,H_=1073,sgw=W(d).sg||{},sd=sgw.reqAt?sgw.req:store.get(SIGN_KEY);
-  const tpl=await loadImg(TPL),sign=sd?await loadImg(sd):null,sign2=sgw.appr?await loadImg(sgw.appr):null,cv=()=>{const c=document.createElement('canvas');c.width=W_;c.height=H_;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W_,H_);return[c,x]};
+  const tpl=await loadImg(TPL),sign=sd?await loadImg(sd):null,sign2=sgw.appr?await loadImg(sgw.appr):null,sign3=sgw.fin?await loadImg(sgw.fin):null,cv=()=>{const c=document.createElement('canvas');c.width=W_;c.height=H_;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W_,H_);return[c,x]};
   const sh=s=>{const p=pd(s);return (p.getMonth()+1)+'/'+p.getDate()};
   const who=offs(d).map(o=>o.name+(o.memo?' / '+o.memo:'')).join(', ');
   let lines=list.map(r=>({a:sh(r.date),b:r.desc,c:(+r.amount||0).toLocaleString('ko-KR')+'원'}));const CAP=11,headL={a:sh(d),b:'주일애찬'+(who?` (${who})`:''),c:''},sumL={a:'합계',b:`총 ${list.length}건`,c:total.toLocaleString('ko-KR')+'원',bold:1};
   if(lines.length+2>CAP*2){const cut=lines.length-(CAP*2-3);lines=lines.slice(0,CAP*2-3);lines.push({a:'',b:`외 ${cut}건 (첨부 영수증 참조)`,c:''})}
   lines.unshift(headL);lines.push(sumL);
   const pages=[],[c1,x1]=cv();x1.drawImage(tpl,0,0);x1.drawImage(tpl,758,0);
-  const base={date:sgw.date||V.claimDate||today(),c,total,sign,sign2,pos:sgw.pos||c.signPos};drawForm(x1,0,{...base,lines:lines.slice(0,CAP)});
+  const base={date:sgw.date||V.claimDate||today(),c,total,sign,sign2,sign3,pos:sgw.pos||c.signPos};drawForm(x1,0,{...base,lines:lines.slice(0,CAP)});
   if(lines.length>CAP)drawForm(x1,758,{...base,lines:lines.slice(CAP)});
   pages.push(c1);
   const ph=[];for(const[i,r]of list.entries()){const v=await photoGet(r.id);if(v)ph.push({r,n:i+1,im:await loadImg(v)})}
@@ -684,15 +688,16 @@ function afterRender(){
 const pdfBtns=()=>`<p>${V.pdf.pages}쪽 · 청구 ${won(V.pdf.total)} · 영수증 ${V.pdf.count}건${V.pdf.noPhoto?` (사진 없는 ${V.pdf.noPhoto}건은 내역에만 기재)`:''}</p><div class="row" style="margin-top:10px"><button class="btn" data-a="clShare">사무실에 보내기</button><a class="btn sec" href="${V.pdf.url}" download="${esc(V.pdf.name)}" style="text-decoration:none">내려받기</a><a class="btn sec" href="${V.pdf.url}" target="_blank" rel="noopener" style="text-decoration:none">미리보기</a></div>`;
 const signPad=(sg,help)=>sg&&!V.signEdit?`<div class="row"><img src="${sg}" alt="저장된 서명" style="height:70px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:4px"><span class="sp"></span><button class="btn sec sm" data-a="sgEdit">다시 쓰기</button><button class="btn warn sm" data-a="sgDel">삭제</button></div>`:`<p class="sub">${help}</p><canvas id="sg" width="640" height="240" style="width:100%;max-width:480px;border:1px dashed #9a94a8;border-radius:10px;background:#fff;touch-action:none;margin:8px 0;display:block"></canvas><div class="row"><button class="btn sec sm" data-a="sgClear">지우기</button><button class="btn sm" data-a="sgSave">서명 저장</button>${sg?'<button class="btn sec sm" data-a="sgEdit">취소</button>':''}</div>`;
 VIEW.appr=()=>{
-  const sg=store.get('aechan-sign-appr'),ds_=Object.keys(S.weeks).filter(d=>S.weeks[d].sg?.reqAt).sort().reverse(),c=S.settings.claim;
-  let h=!V.appr?'<div class="note">결재 현황입니다. 결재는 부서장 비밀번호로 들어온 기기에서만 할 수 있습니다.</div>':`<div class="row" style="margin-bottom:10px"><span class="sp"></span><button class="btn sec sm" data-a="logout">이 기기에서 로그아웃</button></div><div class="card"><h3>부서장 서명</h3>${signPad(sg,'처음 한 번만 아래 칸에 서명해 저장해 두세요. 다음부터는 ‘확인’만 누르면 이 서명이 결의서 부서부장 칸에 들어갑니다.')}</div>`;
+  const k=V.ak,me=AK[k],sg=store.get('aechan-sign-'+k),ds_=Object.keys(S.weeks).filter(d=>S.weeks[d].sg?.reqAt).sort().reverse(),c=S.settings.claim;
+  let h=!V.appr?'<div class="note">결재 현황입니다. 결재는 부서부장·재무부장 비밀번호로 들어온 기기에서만 할 수 있습니다.</div>':`<div class="row" style="margin-bottom:10px"><span class="sp"></span><button class="btn sec sm" data-a="logout">이 기기에서 로그아웃</button></div><div class="card"><h3>${me} 서명</h3>${signPad(sg,`처음 한 번만 아래 칸에 서명해 저장해 두세요. 다음부터는 ‘확인’만 누르면 이 서명이 결의서 ${me} 칸에 들어갑니다.`)}</div>`;
   if(!ds_.length)return h+'<p class="empty">결재를 기다리는 지출결의서가 없습니다.</p>';
-  return h+ds_.map(d=>{const w=S.weeks[d],L=rcs(d),total=L.reduce((a,r)=>a+(+r.amount||0),0),ok=!!w.sg.appr;
-    return `<div class="card${ok?'':' hl'}"><div class="row"><h3 style="margin:0">${md(d)} 주일애찬 지출결의서</h3><span class="sp"></span>${ok?'<span class="tag g">결재 완료</span>':'<span class="tag r">결재 대기</span>'}</div><p class="sub">청구인 ${esc(c.who)} · ${esc(c.dept)}부 · 청구일 ${md(w.sg.date||d)}</p>
+  const st=(w,x)=>w.sg[x]?`<span class="tag g">${AK[x]} 완료</span>`:`<span class="tag r">${AK[x]} 대기</span>`;
+  return h+ds_.map(d=>{const w=S.weeks[d],L=rcs(d),total=L.reduce((a,r)=>a+(+r.amount||0),0),ok=!!w.sg[k],wait=k==='fin'&&!w.sg.appr,all=w.sg.appr&&w.sg.fin;
+    return `<div class="card${V.appr&&!ok&&!wait?' hl':''}"><h3>${md(d)} 주일애찬 지출결의서</h3><p style="margin-bottom:4px">${st(w,'appr')}${st(w,'fin')}</p><p class="sub">청구인 ${esc(c.who)} · ${esc(c.dept)}부 · 청구일 ${md(w.sg.date||d)}</p>
     ${L.map((r,i)=>`<div class="rc">${r.photo?`<img data-ph="${r.id}" alt="" data-a="rcView" data-id="${r.id}">`:''}<div class="tn"><b>${i+1}. ${esc(r.desc)}</b><div class="sub">${md(r.date)}${r.photo?' · 사진을 누르면 크게 보입니다':' · 영수증 사진 없음'}</div></div><b class="am">${won(r.amount)}</b></div>`).join('')}
     <div class="row" style="padding:10px 0"><b>청구 금액</b><span class="sp"></span><b>${won(total)}</b></div>
-    ${ok?`<p class="sub">${md(ds(new Date(w.sg.apprAt)))} 확인함</p>`:(V.appr?`<button class="btn big" data-a="apOk" data-d="${d}">확인 (결재 서명 넣기)</button>`:'<p class="sub">부서장 확인 대기 중</p>')}
-    ${V.pdf&&V.pdf.d===d?'<div style="margin-top:12px">'+pdfBtns()+'</div>':`<div class="row" style="margin-top:10px"><button class="btn sec" data-a="apBuild" data-d="${d}">${ok?'결재된 PDF 만들기':'결의서 미리 보기'}</button>${ok&&V.appr?`<span class="sp"></span><button class="btn warn sm" data-a="apUndo" data-d="${d}">결재 취소</button>`:''}</div>`}</div>`}).join('');
+    ${!V.appr?'':ok?`<p class="sub">${md(ds(new Date(w.sg[k+'At'])))} 확인함</p>${k==='appr'&&!w.sg.fin?`<button class="btn sec" style="margin-top:8px" data-a="apNext" data-d="${d}">재무부장께 결재 요청 보내기</button>`:''}`:wait?'<p class="sub">부서부장 결재가 끝나면 확인할 수 있습니다.</p>':`<button class="btn big" data-a="apOk" data-d="${d}">확인 (${me} 서명 넣기)</button>`}
+    ${V.pdf&&V.pdf.d===d?'<div style="margin-top:12px">'+pdfBtns()+'</div>':`<div class="row" style="margin-top:10px"><button class="btn sec" data-a="apBuild" data-d="${d}">${all?'결재 완료 PDF 만들기':'결의서 미리 보기'}</button>${ok&&V.appr?`<span class="sp"></span><button class="btn warn sm" data-a="apUndo" data-d="${d}">결재 취소</button>`:''}</div>`}</div>`}).join('');
 };
 VIEW.claim=()=>{
   const o=curYm(),su=sundays(o.y,o.m);if(!su.includes(V.week))V.week=su.find(d=>d>=today())||su.at(-1);
@@ -708,7 +713,8 @@ VIEW.claim=()=>{
   <div class="row" style="margin-top:12px"><label class="btn" style="cursor:pointer">📷 영수증 촬영<input type="file" accept="image/*" capture="environment" hidden data-c="rcPick"></label><label class="btn sec" style="cursor:pointer">사진첩에서 선택<input type="file" accept="image/*" hidden data-c="rcPick"></label><button class="btn sec" data-a="rcOpen">사진 없이 추가</button></div></div>`;
   h+=`<div class="card"><h3>결의서 기재 사항</h3><p class="sub" style="margin-bottom:10px">한 번 적어 두면 다음 주에도 그대로 쓰입니다.</p><label class="f">청구일<input type="date" value="${V.claimDate||today()}" data-c="clDate"></label>${f('who','청구인')}${f('dept','청구부서 (‘부’ 앞에 들어갈 이름)','예: 사회봉사')}${sel('kind','구분',['결산','가지급','표시 안 함'])}${sel('recv','수령방법',['통장입금','현금수령'])}${f('acct','입금계좌','예: 농협 123-4567-8901-23 홍길동')}${f('b1','예산 — 관')}${f('b2','예산 — 항')}${f('b3','예산 — 목')}</div>`;
   const sgw=w.sg||{};
-  h+=`<div class="card hl"><h3>부장 결재</h3>${sgw.appr?`<p><span class="tag g">결재 완료</span> 부서부장 확인 ${md(ds(new Date(sgw.apprAt)))}. 서명이 결의서 부서부장 칸에 들어갑니다.</p>`:sgw.reqAt?`<p><span class="tag">결재 대기</span> ${md(ds(new Date(sgw.reqAt)))}에 요청했습니다.</p><div class="row" style="margin-top:10px"><button class="btn sec sm" data-a="clReqSend">요청 다시 보내기</button><button class="btn warn sm" data-a="clReqCancel">요청 취소</button></div>`:`<p class="sub" style="margin-bottom:10px">요청하면 부장님이 앱에서 내용을 보고 ‘확인’ 한 번으로 서명합니다.</p><button class="btn" data-a="clReq" ${L.length?'':'disabled style="opacity:.5"'}>부장님께 결재 요청</button>`}${REMOTE_URL?'':'<p class="sub" style="margin-top:8px">서버 연결 전이라 지금은 <b>이 기기에서만</b> 결재할 수 있습니다. 부장님 휴대폰에서 결재하려면 서버 연결이 필요합니다.</p>'}</div>`;
+  const stg=x=>sgw[x]?`<span class="tag g">${AK[x]} 완료 ${md(ds(new Date(sgw[x+'At'])))}</span>`:`<span class="tag r">${AK[x]} 대기</span>`;
+  h+=`<div class="card hl"><h3>결재</h3>${sgw.reqAt?`<p style="margin-bottom:6px">${stg('appr')}${stg('fin')}</p>`:''}${sgw.appr&&sgw.fin?`<p>부서부장·재무부장 결재가 끝났습니다. 아래에서 PDF를 다시 만들면 두 서명이 들어갑니다.</p>`:sgw.appr?`<p>부서부장 결재 완료. 재무부장 확인을 기다립니다.</p><div class="row" style="margin-top:10px"><button class="btn sec sm" data-a="apNext" data-d="${d}">재무부장께 요청 보내기</button></div>`:sgw.reqAt?`<p>${md(ds(new Date(sgw.reqAt)))}에 부서부장께 요청했습니다.</p><div class="row" style="margin-top:10px"><button class="btn sec sm" data-a="clReqSend">요청 다시 보내기</button><button class="btn warn sm" data-a="clReqCancel">요청 취소</button></div>`:`<p class="sub" style="margin-bottom:10px">요청하면 부서부장 → 재무부장 순서로 앱에서 내용을 보고 ‘확인’ 한 번으로 서명합니다.</p><button class="btn" data-a="clReq" ${L.length?'':'disabled style="opacity:.5"'}>결재 요청</button>`}${REMOTE_URL?'':'<p class="sub" style="margin-top:8px">서버 연결 전이라 지금은 <b>이 기기에서만</b> 결재할 수 있습니다. 부장님 휴대폰에서 결재하려면 서버 연결이 필요합니다.</p>'}</div>`;
   h+=`<div class="card hl"><h3>지출결의서 PDF</h3>${V.pdf?pdfBtns()+'<p class="sub" style="margin-top:8px">내용이 바뀌거나 결재가 끝나면 다시 만들어 주세요.</p><button class="btn sec sm" style="margin-top:8px" data-a="clBuild">다시 만들기</button>':`<p class="sub" style="margin-bottom:10px">1쪽은 지출결의서, 2쪽부터 영수증 사진이 날짜순으로 들어갑니다.</p><button class="btn big" data-a="clBuild" ${L.length?'':'disabled style="opacity:.5"'}>지출결의서 만들기</button>`}</div>`;
   return h;
 };
@@ -734,11 +740,13 @@ Object.assign(A,{
     store.set(signKey(),t.toDataURL('image/png'));V.signEdit=false;A.clTouch();render();toast('서명을 저장했습니다')},
   sgDel(){if(confirm('저장된 서명을 삭제할까요?')){localStorage.removeItem(signKey());A.clTouch();render()}},
   clReq(){const d=V.week,w=getW(d);if(!S.settings.claim.who)return toast('청구인을 적어 주세요');w.sg={req:store.get(SIGN_KEY)||null,pos:S.settings.claim.signPos,date:V.claimDate||today(),reqAt:Date.now()};A.clTouch();commit('weeks',d);render();A.clReqSend()},
-  async clReqSend(){const d=V.week,url=location.href.split('#')[0]+'#appr',text=`${md(d)} 주일애찬 지출결의서 결재 부탁드립니다. 아래 주소에서 ‘관리자’를 눌러 부장 비밀번호로 들어가 확인을 눌러 주세요.`;
+  async clReqSend(){const d=V.week,url=location.href.split('#')[0]+'#appr',text=`${md(d)} 주일애찬 지출결의서 결재 부탁드립니다. 아래 주소에서 ‘관리자’를 눌러 부서부장 비밀번호로 들어가 확인을 눌러 주세요.`;
     try{if(navigator.share)await navigator.share({title:'지출결의서 결재 요청',text,url});else{await navigator.clipboard.writeText(text+'\n'+url);toast('결재 요청 문구를 복사했습니다. 부장님께 붙여 보내 주세요')}}catch(e){toast('결재 요청을 저장했습니다')}},
   clReqCancel(){if(!confirm('결재 요청을 취소할까요?'))return;delete getW(V.week).sg;A.clTouch();commit('weeks',V.week);render()},
-  apOk(el){const d=el.dataset.d,sg=store.get('aechan-sign-appr');if(!sg){scrollTo(0,0);return toast('먼저 위에서 서명을 저장해 주세요')}const w=getW(d);if(!w.sg?.reqAt)return;w.sg.appr=sg;w.sg.apprAt=Date.now();A.clTouch();commit('weeks',d);render();toast('결재했습니다. 서명이 결의서에 들어갑니다')},
-  apUndo(el){if(!confirm('결재를 취소할까요?'))return;const w=getW(el.dataset.d);delete w.sg.appr;delete w.sg.apprAt;A.clTouch();commit('weeks',el.dataset.d);render()},
+  apOk(el){const d=el.dataset.d,k=V.ak,sg=store.get('aechan-sign-'+k);if(!sg){scrollTo(0,0);return toast('먼저 위에서 서명을 저장해 주세요')}const w=getW(d);if(!w.sg?.reqAt||(k==='fin'&&!w.sg.appr))return;w.sg[k]=sg;w.sg[k+'At']=Date.now();A.clTouch();commit('weeks',d);render();toast('결재했습니다. 서명이 결의서에 들어갑니다')},
+  apUndo(el){const w=getW(el.dataset.d),k=V.ak;if(k==='appr'&&w.sg.fin)return toast('재무부장 결재가 끝나 취소할 수 없습니다');if(!confirm('결재를 취소할까요?'))return;delete w.sg[k];delete w.sg[k+'At'];A.clTouch();commit('weeks',el.dataset.d);render()},
+  async apNext(el){const d=el.dataset.d,url=location.href.split('#')[0]+'#appr',text=`${md(d)} 주일애찬 지출결의서가 부서부장 결재를 마쳤습니다. 아래 주소에서 ‘관리자’를 눌러 재무부장 비밀번호로 들어가 확인을 눌러 주세요.`;
+    try{if(navigator.share)await navigator.share({title:'지출결의서 결재 요청',text,url});else{await navigator.clipboard.writeText(text+'\n'+url);toast('요청 문구를 복사했습니다. 재무부장님께 붙여 보내 주세요')}}catch(e){}},
   async apBuild(el){const d=el.dataset.d;toast('지출결의서를 만드는 중…');A.clTouch();try{const r=await buildClaim(d);V.pdf={...r,d,url:URL.createObjectURL(r.blob),name:`지출결의서-주일애찬-${d}.pdf`};render()}catch(e){toast('만들지 못했습니다: '+(e.message||e))}},
   async clBuild(){const d=V.week;if(!S.settings.claim.who)return toast('청구인을 적어 주세요');toast('지출결의서를 만드는 중…');
     try{const r=await buildClaim(d);V.pdf={...r,d,url:URL.createObjectURL(r.blob),name:`지출결의서-주일애찬-${d}.pdf`};render();toast('지출결의서를 만들었습니다')}catch(e){console.error(e);toast('만들지 못했습니다: '+(e.message||e))}},
