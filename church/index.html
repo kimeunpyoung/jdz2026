@@ -172,7 +172,8 @@ gyul|귤|kg|4000|6
 apple|사과|kg|6000|6
 watermelon|수박|통|20000|6
 banana|바나나|kg|3500|6
-ricecake|절편|kg|9000|6`;
+ricecake|절편|kg|9000|6
+nugget|치킨너겟(냉동)|kg|9000|4`;
 // 이름|분류|제철|재료:100인분 기준량
 const DISH_SEED=`쌀밥|밥||rice:11
 잡곡밥|밥||rice:9,grain:2
@@ -281,7 +282,9 @@ const DISH_SEED=`쌀밥|밥||rice:11
 묵밥|일품||
 열무김치비빔밥|일품|su|
 떡만두국|일품|fa,wi|
-곤드레밥|밥||`;
+곤드레밥|밥||
+어린이 소시지볶음|부찬||ham:2,oil:0.1
+치킨너겟|부찬||nugget:2.5,oil:0.5`;
 const NOSOUP=['잔치국수','떡국','묵밥','떡만두국'];
 // 2026년 1~9월 수기 기록 (10월 없음): 날짜|실제 지출|메뉴|주일 메모|수량 메모
 const HIST=`2026-01-04|431400|떡국,콩나물무침,배추김치||떡국떡 30kg→35kg / 양지 4kg, 콩나물 3.5kg×3, 대파, 쪽파, 계란 2판, 표고 1kg
@@ -349,7 +352,7 @@ function seed(){
   const ings={},dishes={};
   ING_SEED.split('\n').forEach(l=>{const[id,name,unit,price,c]=l.split('|');ings[id]={name,unit,price:+price,cat:ICATS[+c],stock:0,min:0}});
   DISH_SEED.split('\n').forEach((l,i)=>{const[name,cat,se,ing]=l.split('|');const o={};(ing||'').split(',').forEach(x=>{const[k,v]=x.split(':');if(k)o[k]=+v});dishes['d'+(i+1)]={name,cat,seasons:se||'',ing:o}});
-  return{settings:{church:'혜성감리교회',servings:100,budget:3000,slots:1,guide:'',opening:0,offerAmt:300000,weekBudget:400000,pin:hash('1111')},ings,dishes,weeks:{},offerings:{},ledger:{},reviews:{}};
+  return{settings:{church:'혜성감리교회',servings:130,budget:3000,slots:1,guide:'',opening:0,offerAmt:300000,weekBudget:400000,pin:hash('1111')},ings,dishes,weeks:{},offerings:{},ledger:{},reviews:{}};
 }
 // 2026년 1~9월 섬김이(애찬헌금) 기록: 날짜|이름|메모|금액(적힌 경우만)
 const HIST_OFF=`2026-01-04|담임목사님|섬김|0
@@ -389,6 +392,7 @@ const HIST_OFF=`2026-01-04|담임목사님|섬김|0
 2026-09-27|전영자 권사|고 정대진 권사 추모|0`;
 function applyHistoryOff(s){HIST_OFF.split('\n').forEach((l,i)=>{const[d,name,memo,a]=l.split('|'),id='h'+d.replace(/-/g,'');s.offerings[d]=s.offerings[d]||{};if(!Object.keys(s.offerings[d]).length)s.offerings[d][id]={name,memo,amount:+a,paid:+a>0,by:'admin',at:i}});s.settings.h26o=1}
 /* ───────── 이름만으로 분류·재료 추정 (인터넷 검색 없이, 들어 있는 재료표와 비슷한 요리를 근거로) ───────── */
+const isKid=d=>/어린이|너겟/.test(d.name);   // 어린이용 반찬 (소시지·냉동 너겟류)
 const ALIAS={pork:['돼지','제육','수육','목살','삼겹','돈가스','돈까스'],beefb:['불고기'],beefs:['소고기','쇠고기','갈비','양지','육개장'],chicken:['닭'],egg:['계란','달걀'],ham:['소세지','소시지','햄'],tofu:['두부'],kongnamul:['콩나물'],spinach:['시금치'],potato:['감자'],cucumber:['오이'],hobak:['호박'],mushroom:['버섯','새송이','표고','팽이'],eomuk:['어묵','오뎅'],anchovy:['멸치'],miyeok:['미역'],kimchi:['김치'],mu:['무국','무나물','무생채','무조림','무볶음','섞박지','총각무'],baechu:['배추','얼갈이','우거지'],sukju:['숙주'],gosari:['고사리'],buchu:['부추'],siraegi:['시래기'],dangmyeon:['잡채','당면'],tteok:['떡국','떡만두'],noodle:['국수'],mackerel:['고등어'],squid:['오징어'],bugeo:['북어','황태'],dongtae:['동태'],lettuce:['상추'],cabbage:['양배추'],carrot:['당근'],curry:['카레'],jjajang:['짜장'],gim:['김자반','김구이','김무침'],doenjang:['된장']};
 const GQ={pork:9,beefb:7,beefs:3,chicken:13,ham:5,egg:6,tofu:20,kongnamul:6,spinach:10,potato:8,cucumber:25,hobak:10,mushroom:5,eomuk:4,anchovy:1.5,miyeok:1,kimchi:8,mu:6,baechu:6,sukju:7,gosari:3,buchu:6,siraegi:4,dangmyeon:2.5,tteok:14,noodle:10,mackerel:9,squid:8,bugeo:.8,dongtae:8,lettuce:3,cabbage:3,carrot:2,curry:2.5,jjajang:2.5,gim:3,doenjang:1.5},GQS={miyeok:.5,pork:3,beefs:2.5,tofu:8,kimchi:8,chicken:9,doenjang:1.5,bugeo:.8};
 function guessDish(name,ings){
@@ -416,6 +420,8 @@ function normalize(s){
   if(!s.settings.h26)applyHistory(s,b);
   for(const o in s.offerings)if(!s.offerings[o]||typeof s.offerings[o]!=='object')delete s.offerings[o];
   if(!s.settings.h26o)applyHistoryOff(s);
+  if(!s.settings.h26k){for(const k in b.ings)if(!s.ings[k])s.ings[k]=b.ings[k];const hv=new Set(Object.values(s.dishes).map(d=>d.name));for(const id in b.dishes)if(isKid(b.dishes[id])&&!hv.has(b.dishes[id].name))s.dishes[s.dishes[id]?'k'+id:id]=b.dishes[id];
+    if(+s.settings.servings===100)s.settings.servings=130;for(const d in s.weeks)if(s.weeks[d].hist&&+s.weeks[d].servings===100)s.weeks[d].servings=130;s.settings.h26k=1}
   if(!s.settings.h26r){for(const id in s.dishes){const d=s.dishes[id];if(!Object.keys(d.ing||{}).length){const g=guessDish(d.name,s.ings);if(Object.keys(g.ing).length){d.ing=g.ing;d.auto=true}}}s.settings.h26r=1}
   if(!s.settings.h26a){for(const d in s.offerings)for(const id in s.offerings[d]){const o=s.offerings[d][id];if(id.startsWith('h2026')&&!+o.amount&&o.name!=='교회 섬김'){o.amount=+s.settings.offerAmt||300000;o.paid=true}}s.settings.h26a=1}
   return s;
@@ -634,7 +640,7 @@ function recommend(dates,opt,fixed={}){
   const idOf=n=>Object.keys(S.dishes).find(i=>S.dishes[i].name===n),RICE=idOf('쌀밥'),KIM=idOf('배추김치');
   const hasIlp=Object.values(fixed).some(r=>r.ilp),ilpD=!hasIlp&&dates.length>=4&&todo.length?todo[Math.floor(Math.random()*todo.length)]:null;
   const altK=Math.random()<.3&&todo.length?todo[Math.floor(Math.random()*todo.length)]:null;
-  todo.forEach(d=>{const donors=donorOf(d),meat=opt.meat?.[d]??donors.length>0,ilp=d===ilpD||(jan&&d===dates[0]),nS=ilp?(Math.random()<.5?1:2):(Math.random()<.7?2:3),veg=Math.random()<.4;let best=null;
+  todo.forEach(d=>{const donors=donorOf(d),meat=opt.meat?.[d]??donors.length>0,ilp=d===ilpD||(jan&&d===dates[0]),nS=ilp?(Math.random()<.5?1:2):(Math.random()<.7?2:3),veg=Math.random()<.4,kid=opt.kids&&Math.random()<.4;let best=null;
     for(let t=0;t<40;t++){const tags={},ds=[];let sc=0;
       const pick=ok=>{let b=null,bs=-1e9,bt=[];for(const id in S.dishes){const x=S.dishes[id];if(ds.includes(id)||!ok(x))continue;const tg=[];let s=Math.random()*3;
         if(!x.seasons)s+=1;else if(x.seasons.split(',').includes(se)){s+=3;tg.push('제철')}else s-=7;
@@ -645,12 +651,13 @@ function recommend(dates,opt,fixed={}){
         if(jan&&d===dates[0]&&x.name==='떡국'){s+=10;tg.push('새해')}
         if(s>bs){bs=s;b=id;bt=tg}}
         if(b){ds.push(b);tags[b]=bt;sc+=bs}return b};
-      const side=x=>x.cat==='부찬';
+      const side=x=>x.cat==='부찬'&&!isKid(x);
       if(ilp){const m=pick(x=>x.cat==='일품');if(m&&!NOSOUP.includes(S.dishes[m].name))pick(x=>x.cat==='국');for(let n=nS;n-->0;)pick(side)}
       else{pick(x=>x.cat==='국');let n=nS;
-        if(meat){const m=pick(x=>x.cat==='주찬'&&isMeat(x));if(m){tags[m].unshift('고기');n--}}
-        else if(veg){if(pick(x=>x.cat==='주찬'&&!isMeat(x)))n--}
+        if(meat){const m=pick(x=>x.cat==='주찬'&&isMeat(x)&&!isKid(x));if(m){tags[m].unshift('고기');n--}}
+        else if(veg){if(pick(x=>x.cat==='주찬'&&!isMeat(x)&&!isKid(x)))n--}
         while(n-->0)pick(side)}
+      if(kid){const m=pick(isKid);if(m)tags[m]=['어린이용']}
       if(opt.dessert)pick(x=>x.cat==='후식');
       let kim=KIM;if(d===altK){const k=Object.keys(S.dishes).filter(i=>S.dishes[i].cat==='김치'&&i!==KIM&&(!S.dishes[i].seasons||S.dishes[i].seasons.split(',').includes(se)));if(k.length)kim=k[Math.floor(Math.random()*k.length)]}
       const base=[ilp?null:RICE,kim].filter(Boolean),all=[...ds,...base],cost=all.reduce((a,id)=>a+dishCostEst(S.dishes[id]),0);
@@ -662,9 +669,9 @@ function recommend(dates,opt,fixed={}){
 const recBudget=()=>V.recOpt.budget??(+S.settings.weekBudget&&+S.settings.servings?Math.round(S.settings.weekBudget/S.settings.servings):S.settings.budget);
 VIEW.rec=()=>{
   const o=curYm(),su=sundays(o.y,o.m),k=ymKey(o),bud=recBudget(),H=histStats();
-  let h=monthNav()+`<div class="card"><div class="row"><label class="sub">1인 목표 식비 <input class="n" type="number" min="0" step="100" value="${bud}" data-c="recBud"> 원</label><label class="sub"><input type="checkbox" ${V.recOpt.dessert?'checked':''} data-c="recDes"> 후식 포함</label><span class="sp"></span><button class="btn" data-a="recGo">${V.rec?.k===k?'전체 다시 추천':'추천 받기'}</button></div></div>`;
+  let h=monthNav()+`<div class="card"><div class="row"><label class="sub">1인 목표 식비 <input class="n" type="number" min="0" step="100" value="${bud}" data-c="recBud"> 원</label><label class="sub"><input type="checkbox" ${V.recOpt.dessert?'checked':''} data-c="recDes"> 후식 포함</label><label class="sub"><input type="checkbox" ${V.recOpt.kids!==false?'checked':''} data-c="recKid"> 어린이 반찬 가끔</label><span class="sp"></span><button class="btn" data-a="recGo">${V.rec?.k===k?'전체 다시 추천':'추천 받기'}</button></div></div>`;
   if(H.n){const top=Object.entries(H.fq).filter(e=>S.dishes[e[0]]&&!['김치','밥'].includes(S.dishes[e[0]].cat)).sort((a,b)=>b[1]-a[1]).slice(0,8).map(e=>S.dishes[e[0]].name+' '+e[1]+'회').join(', '),s2=(H.sides[2]||0),s3=(H.sides[3]||0);
-    h+=`<div class="card"><h3>올해 기록 ${H.n}주 분석 → 추천 기준</h3><ul style="padding-left:18px;font-size:.92rem"><li>국은 ${H.soup}주(${Math.round(H.soup/H.n*100)}%)에 있었습니다 → <b>매주 국 1가지</b></li><li>반찬은 2가지인 주가 ${s2}번, 3가지가 ${s3}번 → <b>반찬 2~3가지</b></li><li>쌀밥과 배추김치는 따로 적지 않아도 늘 나갑니다 → <b>기본으로 넣음</b></li><li>일품(비빔밥·떡국·덮밥 등)은 ${H.ilp}주 → <b>한 달에 한 주</b></li><li>섬김이가 있던 ${H.dn}주 중 ${H.dm}주에 고기 메뉴 → <b>섬김이가 있는 주는 고기 반찬 포함</b></li><li>고기 있는 주 평균 지출 ${won(H.meatAvg)}, 없는 주 ${won(H.noMeatAvg)}</li><li>자주 한 메뉴: ${esc(top)}</li></ul><p class="sub" style="margin-top:6px">제철, 최근 4주 안에 낸 메뉴 피하기, 교인 별점, 남은 재고도 함께 반영합니다. 메뉴 이름을 누르면 원가 근거와 쿠팡 링크가 열립니다.</p></div>`}
+    h+=`<div class="card"><h3>올해 기록 ${H.n}주 분석 → 추천 기준</h3><ul style="padding-left:18px;font-size:.92rem"><li>국은 ${H.soup}주(${Math.round(H.soup/H.n*100)}%)에 있었습니다 → <b>매주 국 1가지</b></li><li>반찬은 2가지인 주가 ${s2}번, 3가지가 ${s3}번 → <b>반찬 2~3가지</b></li><li>쌀밥과 배추김치는 따로 적지 않아도 늘 나갑니다 → <b>기본으로 넣음</b></li><li>일품(비빔밥·떡국·덮밥 등)은 ${H.ilp}주 → <b>한 달에 한 주</b></li><li>섬김이가 있던 ${H.dn}주 중 ${H.dm}주에 고기 메뉴 → <b>섬김이가 있는 주는 고기 반찬 포함</b></li><li>고기 있는 주 평균 지출 ${won(H.meatAvg)}, 없는 주 ${won(H.noMeatAvg)}</li><li>기록에는 없지만 어린이용 소시지·냉동 너겟류도 때때로 냅니다 → <b>10주에 4주꼴로 어린이 반찬 추가</b></li><li>자주 한 메뉴: ${esc(top)}</li></ul><p class="sub" style="margin-top:6px">제철, 최근 4주 안에 낸 메뉴 피하기, 교인 별점, 남은 재고도 함께 반영합니다. 메뉴 이름을 누르면 원가 근거와 쿠팡 링크가 열립니다.</p></div>`}
   if(V.rec?.k!==k)return h+'<p class="empty">‘추천 받기’를 누르면 '+o.m+'월 주별 메뉴를 제안합니다.</p>';
   h+=su.map(d=>{const r=V.rec.w[d],cur=W(d).dishes;if(!r)return'';
     return `<div class="card"><div class="row"><h3 style="margin:0">${md(d)} 주일</h3><span class="sp"></span><span class="sub">1인 약 <b class="${bud&&r.cost>bud?'neg':''}">${won(r.cost)}</b></span></div>
@@ -781,7 +788,8 @@ const A={
   // 추천
   recBud(el){V.recOpt.budget=+el.value||0},
   recDes(el){V.recOpt.dessert=el.checked},
-  recOpts(){return{budget:recBudget(),dessert:V.recOpt.dessert,meat:V.recMeat||{}}},
+  recKid(el){V.recOpt.kids=el.checked},
+  recOpts(){return{budget:recBudget(),dessert:V.recOpt.dessert,kids:V.recOpt.kids!==false,meat:V.recMeat||{}}},
   recGo(){const o=curYm();V.recMeat={};V.rec={k:ymKey(o),w:recommend(sundays(o.y,o.m),A.recOpts())};render()},
   recOne(el){const d=el.dataset.d,o=curYm(),others={};for(const x in V.rec.w)if(x!==d)others[x]=V.rec.w[x];
     const prev=V.rec.w[d].show.join();let r;for(let i=0;i<6;i++){r=recommend(sundays(o.y,o.m),A.recOpts(),others)[d];if(r.show.join()!==prev)break}V.rec.w[d]=r;render()},
