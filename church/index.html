@@ -37,6 +37,7 @@ h3{font-size:1rem;margin-bottom:8px}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--pri-l);border-radius:20px;padding:5px 10px 5px 6px;margin:3px 4px 3px 0;font-size:.95rem}
 .chip i{font-style:normal;font-size:.72rem;background:var(--pri);color:#fff;border-radius:10px;padding:1px 7px}
 u.lk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
+.chip small{font-size:.7rem;color:var(--sub);white-space:nowrap}
 .chip u{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .chip button{border:0;background:none;cursor:pointer;color:var(--sub);font-size:1rem;line-height:1;padding:0 2px}
 .tag{display:inline-block;font-style:normal;font-size:.72rem;border-radius:10px;padding:1px 7px;background:var(--acc-l);color:var(--acc);margin-left:3px}
@@ -340,7 +341,7 @@ function addM(o,n){const d=new Date(o.y,o.m-1+n,1);return{y:d.getFullYear(),m:d.
 function nextSunday(){const d=new Date();d.setDate(d.getDate()+(7-d.getDay())%7);return ds(d)}
 const season=m=>m>=3&&m<=5?'sp':m>=6&&m<=8?'su':m>=9&&m<=11?'fa':'wi';
 function hash(s){let a=0xdeadbeef^7,b=0x41c6ce57^7;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36)}
-let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),Math.max(2600,m.length*90))}
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ───────── 데이터 ───────── */
@@ -387,6 +388,18 @@ const HIST_OFF=`2026-01-04|담임목사님|섬김|0
 2026-09-13|강희웅·임채례 권사|애찬 (고 이은도 권사 추모)|0
 2026-09-27|전영자 권사|고 정대진 권사 추모|0`;
 function applyHistoryOff(s){HIST_OFF.split('\n').forEach((l,i)=>{const[d,name,memo,a]=l.split('|'),id='h'+d.replace(/-/g,'');s.offerings[d]=s.offerings[d]||{};if(!Object.keys(s.offerings[d]).length)s.offerings[d][id]={name,memo,amount:+a,paid:+a>0,by:'admin',at:i}});s.settings.h26o=1}
+/* ───────── 이름만으로 분류·재료 추정 (인터넷 검색 없이, 들어 있는 재료표와 비슷한 요리를 근거로) ───────── */
+const ALIAS={pork:['돼지','제육','수육','목살','삼겹','돈가스','돈까스'],beefb:['불고기'],beefs:['소고기','쇠고기','갈비','양지','육개장'],chicken:['닭'],egg:['계란','달걀'],ham:['소세지','소시지','햄'],tofu:['두부'],kongnamul:['콩나물'],spinach:['시금치'],potato:['감자'],cucumber:['오이'],hobak:['호박'],mushroom:['버섯','새송이','표고','팽이'],eomuk:['어묵','오뎅'],anchovy:['멸치'],miyeok:['미역'],kimchi:['김치'],mu:['무국','무나물','무생채','무조림','무볶음','섞박지','총각무'],baechu:['배추','얼갈이','우거지'],sukju:['숙주'],gosari:['고사리'],buchu:['부추'],siraegi:['시래기'],dangmyeon:['잡채','당면'],tteok:['떡국','떡만두'],noodle:['국수'],mackerel:['고등어'],squid:['오징어'],bugeo:['북어','황태'],dongtae:['동태'],lettuce:['상추'],cabbage:['양배추'],carrot:['당근'],curry:['카레'],jjajang:['짜장'],gim:['김자반','김구이','김무침'],doenjang:['된장']};
+const GQ={pork:9,beefb:7,beefs:3,chicken:13,ham:5,egg:6,tofu:20,kongnamul:6,spinach:10,potato:8,cucumber:25,hobak:10,mushroom:5,eomuk:4,anchovy:1.5,miyeok:1,kimchi:8,mu:6,baechu:6,sukju:7,gosari:3,buchu:6,siraegi:4,dangmyeon:2.5,tteok:14,noodle:10,mackerel:9,squid:8,bugeo:.8,dongtae:8,lettuce:3,cabbage:3,carrot:2,curry:2.5,jjajang:2.5,gim:3,doenjang:1.5},GQS={miyeok:.5,pork:3,beefs:2.5,tofu:8,kimchi:8,chicken:9,doenjang:1.5,bugeo:.8};
+function guessDish(name,ings){
+  const has=k=>ALIAS[k].some(a=>name.includes(a)),meat=['pork','beefb','beefs','chicken','ham','mackerel','squid'].some(has);
+  let cat=/김치$|깍두기|섞박지|겉절이/.test(name)?'김치':/떡국|만두국|국수|칼국수|수제비|비빔밥|덮밥|볶음밥|카레|짜장|우동|냉면|묵밥|김밥|죽$/.test(name)?'일품':/(국|탕|찌개|전골|개장)$/.test(name)?'국':/밥$/.test(name)?'밥':/시루떡|절편|꿀떡|과일|수박|귤$|사과$|바나나|식혜|케이크/.test(name)?'후식':meat?'주찬':'부찬';
+  const ing={};if(cat==='김치'){ing[/깍두기|섞박지|총각/.test(name)&&ings.kkakdugi?'kkakdugi':'kimchi']=5}
+  else if(cat!=='후식'){for(const k in ALIAS)if(ings[k]&&has(k)&&!(k==='kimchi'&&false))ing[k]=cat==='국'?(GQS[k]??+(GQ[k]*.6).toFixed(1)):GQ[k];
+    if(Object.keys(ing).length){if(cat==='국'){ing.daepa=2;ing.garlic=.2}else if(/볶음/.test(name)){ing.oil=.3;if(!ing.onion)ing.onion=2}else if(/무침|나물/.test(name))ing.sesame=.1;else if(/조림/.test(name))ing.ganjang=.8}
+    if(cat==='일품'&&!/국수|떡국|만두국|칼국수|수제비|우동|냉면/.test(name))ing.rice=11;if(cat==='밥')ing.rice=10}
+  for(const k in ing)if(!ings[k])delete ing[k];
+  return{name,cat,seasons:'',ing,auto:true}}
 function applyHistory(s,b){
   const have=new Set(Object.values(s.dishes).map(d=>d.name));for(const id in b.dishes)if(!s.dishes[id]&&!have.has(b.dishes[id].name))s.dishes[id]=b.dishes[id];
   const byName={};for(const id in s.dishes)byName[s.dishes[id].name]=id;
@@ -403,6 +416,7 @@ function normalize(s){
   if(!s.settings.h26)applyHistory(s,b);
   for(const o in s.offerings)if(!s.offerings[o]||typeof s.offerings[o]!=='object')delete s.offerings[o];
   if(!s.settings.h26o)applyHistoryOff(s);
+  if(!s.settings.h26r){for(const id in s.dishes){const d=s.dishes[id];if(!Object.keys(d.ing||{}).length){const g=guessDish(d.name,s.ings);if(Object.keys(g.ing).length){d.ing=g.ing;d.auto=true}}}s.settings.h26r=1}
   if(!s.settings.h26a){for(const d in s.offerings)for(const id in s.offerings[d]){const o=s.offerings[d][id];if(id.startsWith('h2026')&&!+o.amount&&o.name!=='교회 섬김'){o.amount=+s.settings.offerAmt||300000;o.paid=true}}s.settings.h26a=1}
   return s;
 }
@@ -456,6 +470,9 @@ function totals(pred){
   t.inc=t.offer+t.sub+t.otherIn;t.exp=t.buy+t.otherOut;t.net=t.inc-t.exp;return t;
 }
 
+// 그 메뉴를 d 이전 1년 동안 언제·몇 번 했는지
+function dishHist(id,d){const t=pd(d),f=ds(new Date(t.getFullYear()-1,t.getMonth(),t.getDate())),L=Object.keys(S.weeks).filter(x=>x<d&&x>=f&&S.weeks[x].dishes.includes(id)).sort();return{n:L.length,last:L.at(-1)}}
+const dhText=(id,d)=>{const h=dishHist(id,d);return h.n?`최근 ${md(h.last).replace('월 ','/').replace('일','')} · 1년간 ${h.n+1}번째`:'1년간 처음'};
 const revs=d=>Object.entries(S.reviews[d]||{}).map(([id,r])=>({id,d,...r}));
 const rate=L=>L.length?{n:L.length,a:L.reduce((x,r)=>x+(+r.stars||0),0)/L.length}:null;
 const star=r=>r?`<em class="st">★ ${r.a.toFixed(1)} <small>(${r.n})</small></em>`:'';
@@ -510,13 +527,14 @@ VIEW['m-off']=()=>{
 VIEW.plan=()=>{
   const o=curYm(),DR=dishRates();
   const opts='<option value="">+ 메뉴 추가</option>'+CATS.map(c=>`<optgroup label="${c}">`+Object.entries(S.dishes).filter(e=>e[1].cat===c).map(([id,d])=>`<option value="${id}">${esc(d.name)} (${won(dishCost(d))}${DR[id]?' · ★'+DR[id].a.toFixed(1):''})</option>`).join('')+'</optgroup>').join('');
-  let h=monthNav()+sundays(o.y,o.m).map(d=>{const w=W(d),c=menuCost(w.dishes),over=S.settings.budget&&c>S.settings.budget;
+  let h=`<datalist id="dl-dish">${Object.values(S.dishes).map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>`+monthNav()+sundays(o.y,o.m).map(d=>{const w=W(d),c=menuCost(w.dishes),over=S.settings.budget&&c>S.settings.budget;
     return `<div class="card"><div class="row"><h3>${md(d)} 주일</h3><span class="sp"></span>${w.hist?`<span class="sub">실제 지출 <b>${won(w.hist.amount)}</b><br>1인 약 ${won(w.hist.amount/(w.servings||1))} (${w.servings}명 기준)</span></div>${w.hist.memo?`<p class="sub" style="margin:4px 0 8px">기록: ${esc(w.hist.memo)}</p>`:''}`:`<span class="sub">1인 약 <b class="${over?'neg':''}">${won(c)}</b> · 합계 ${won(c*w.servings)}<br>쿠팡 참고 시세로는 1인 ${won(w.dishes.reduce((a,id)=>a+(S.dishes[id]?dishCostRef(S.dishes[id]):0),0))}</span></div>`}
-    <div>${w.dishes.map((id,i)=>S.dishes[id]?`<span class="chip"><i>${S.dishes[id].cat}</i><u data-a="dishCost" data-id="${id}">${esc(S.dishes[id].name)}</u>${star(rate(revs(d).filter(r=>r.dish===id)))}<button data-a="rmDish" data-d="${d}" data-i="${i}" aria-label="삭제">×</button></span>`:'').join('')||'<span class="sub">아직 메뉴가 없습니다</span>'}</div>
-    <div class="row" style="margin-top:10px"><select data-c="addDish" data-d="${d}">${opts}</select><label class="sub">인원 <input class="n" type="number" min="0" value="${w.servings}" data-c="wServ" data-d="${d}"></label><span class="sp"></span><button class="btn sec sm" data-a="goBuy" data-d="${d}">매입 목록 →</button></div>
+    <div>${w.dishes.map((id,i)=>S.dishes[id]?`<span class="chip"><i>${S.dishes[id].cat}</i><u data-a="dishCost" data-id="${id}">${esc(S.dishes[id].name)}</u><small>${dhText(id,d)}</small>${star(rate(revs(d).filter(r=>r.dish===id)))}<button data-a="rmDish" data-d="${d}" data-i="${i}" aria-label="삭제">×</button></span>`:'').join('')||'<span class="sub">아직 메뉴가 없습니다</span>'}</div>
+    <div class="row" style="margin-top:10px"><input type="text" class="dnm" list="dl-dish" style="flex:1 1 150px" maxlength="30" placeholder="메뉴 이름 직접 입력" data-d="${d}" aria-label="${md(d)} 메뉴 직접 입력"><button class="btn sm" data-a="addDishName" data-d="${d}">넣기</button></div>
+    <div class="row" style="margin-top:8px"><select data-c="addDish" data-d="${d}">${opts}</select><label class="sub">인원 <input class="n" type="number" min="0" value="${w.servings}" data-c="wServ" data-d="${d}"></label><span class="sp"></span><button class="btn sec sm" data-a="goBuy" data-d="${d}">매입 목록 →</button></div>
     <input class="w" type="text" style="margin-top:8px" placeholder="메모 (예: 추수감사주일, 생일 떡 준비)" value="${esc(w.note||'')}" data-c="wNote" data-d="${d}"></div>`}).join('');
   h+=`<div class="card"><div class="row"><h3 style="margin:0">요리·레시피 (${Object.keys(S.dishes).length}종)</h3><span class="sp"></span><button class="btn sec sm" data-a="dishMgr">${V.dishMgr?'접기':'펼치기'}</button><button class="btn sm" data-a="dishEdit">+ 새 요리</button></div>`;
-  if(V.dishMgr)h+='<div class="tw"><table><tr><th>요리</th><th class="r">1인 원가<br>(쿠팡 참고)</th><th class="r">1인 원가<br>(거래처 반영)</th><th></th></tr>'+Object.entries(S.dishes).sort((a,b)=>CATS.indexOf(a[1].cat)-CATS.indexOf(b[1].cat)).map(([id,d])=>`<tr><td><b>${esc(d.name)}</b><div class="sub">${d.cat} · ${d.seasons?d.seasons.split(',').map(s=>SEAS[s]).join('·'):'연중'}</div></td><td class="r">${won(dishCostRef(d))}</td><td class="r"><b>${won(dishCost(d))}</b></td><td class="r"><div class="vb"><button class="btn sec sm" data-a="dishCost" data-id="${id}">근거</button><button class="btn sec sm" data-a="dishEdit" data-id="${id}">수정</button></div></td></tr>`).join('')+'</table></div>';
+  if(V.dishMgr)h+='<div class="tw"><table><tr><th>요리</th><th class="r">1인 원가<br>(쿠팡 참고)</th><th class="r">1인 원가<br>(거래처 반영)</th><th></th></tr>'+Object.entries(S.dishes).sort((a,b)=>CATS.indexOf(a[1].cat)-CATS.indexOf(b[1].cat)).map(([id,d])=>`<tr><td><b>${esc(d.name)}</b>${d.auto?'<span class="tag">재료 추정</span>':''}<div class="sub">${d.cat} · ${d.seasons?d.seasons.split(',').map(s=>SEAS[s]).join('·'):'연중'}</div></td><td class="r">${won(dishCostRef(d))}</td><td class="r"><b>${won(dishCost(d))}</b></td><td class="r"><div class="vb"><button class="btn sec sm" data-a="dishCost" data-id="${id}">근거</button><button class="btn sec sm" data-a="dishEdit" data-id="${id}">수정</button></div></td></tr>`).join('')+'</table></div>';
   return h+'</div>';
 };
 /* ───────── 관리자: 매입 ───────── */
@@ -621,7 +639,7 @@ function recommend(dates,opt,fixed={}){
       const pick=ok=>{let b=null,bs=-1e9,bt=[];for(const id in S.dishes){const x=S.dishes[id];if(ds.includes(id)||!ok(x))continue;const tg=[];let s=Math.random()*3;
         if(!x.seasons)s+=1;else if(x.seasons.split(',').includes(se)){s+=3;tg.push('제철')}else s-=7;
         if(gapWeeks(id,d,out)<4)s-=8;
-        if(FQ[id]){s+=Math.min(2.5,FQ[id]*.8);tg.push('올해 '+FQ[id]+'회')}
+        if(FQ[id])s+=Math.min(2.5,FQ[id]*.8);tg.push(dhText(id,d));
         if(DR[id]){s+=(DR[id].a-3)*1.5;if(DR[id].a>=4)tg.push('호평')}
         const f=stockFrac(x);s+=2*f;if(f>=.5)tg.push('재고 활용');
         if(jan&&d===dates[0]&&x.name==='떡국'){s+=10;tg.push('새해')}
@@ -689,6 +707,10 @@ const A={
     if(!role)return toast('비밀번호가 맞지 않습니다');V.role=role;V.asMember=false;store.set('aechan-role',role);applyRole();V.tab=null;dclose();render()},
   logout(){if(!confirm('이 기기에서 로그아웃할까요? 다음에 들어올 때 비밀번호를 다시 넣어야 합니다.'))return;V.role=null;V.asMember=false;localStorage.removeItem('aechan-role');applyRole();V.tab=null;render()},
   // 식단
+  addDishName(el){const d=el.dataset.d,inp=document.querySelector(`.dnm[data-d="${d}"]`),name=(inp.value||'').trim().replace(/\s+/g,' ');if(!name)return toast('메뉴 이름을 적어 주세요');
+    const key=x=>x.replace(/\s/g,''),w=getW(d);let id=Object.keys(S.dishes).find(i=>key(S.dishes[i].name)===key(name)),msg;
+    if(!id){const g=guessDish(name,S.ings);id='c'+uid();S.dishes[id]=g;commit('dishes',id);const n=Object.keys(g.ing).map(k=>S.ings[k].name);msg=`새 메뉴 ‘${name}’ 추가 — 분류 ${g.cat}, ${n.length?'재료 추정: '+n.slice(0,4).join('·'):'재료는 비어 있음'}. 이름을 눌러 확인해 주세요`}
+    if(w.dishes.includes(id))return toast('이미 들어 있는 메뉴입니다');w.dishes.push(id);commit('weeks',d);render();toast(msg||`‘${S.dishes[id].name}’ — ${dhText(id,d)}`)},
   addDish(el){if(!el.value)return;const w=getW(el.dataset.d);if(!w.dishes.includes(el.value))w.dishes.push(el.value);commit('weeks',el.dataset.d);render()},
   rmDish(el){getW(el.dataset.d).dishes.splice(+el.dataset.i,1);commit('weeks',el.dataset.d);render()},
   wServ(el){getW(el.dataset.d).servings=Math.max(0,+el.value||0);commit('weeks',el.dataset.d);render()},
@@ -697,11 +719,11 @@ const A={
   dishCost(el){const d=S.dishes[el.dataset.id];if(!d)return;let tv=0,tr=0;
     const rows=Object.entries(d.ing).filter(([k])=>S.ings[k]).map(([k,q])=>{const g=S.ings[k],v=g.vprice>0,a=q*eff(g);tv+=a;tr+=q*(+g.price||0);
       return `<tr><td><b>${esc(g.name)}</b><div class="sub">${num(q)}${esc(g.unit)}</div></td><td>${v?`<span class="tag g">거래처</span> ${esc(g.vendor||'')}<div>${won(g.vprice)}/${esc(g.unit)}</div><div class="sub">참고 시세 ${won(g.price)}</div>`:`<span class="tag">쿠팡 참고</span><div>${won(g.price)}/${esc(g.unit)}</div>`}${refNote(g)}${refLink(g)}</td><td class="r">${won(a)}</td></tr>`}).join('');
-    dlg(`<h3>${esc(d.name)} — 원가 근거</h3><p class="sub" style="margin-bottom:8px">100인분 기준입니다. 재료마다 어떤 가격으로 계산했는지와 근거 상품을 볼 수 있습니다.</p><div class="tw"><table><tr><th>재료·양</th><th>단가와 근거</th><th class="r">금액</th></tr>${rows}<tr class="tot"><td colspan="2">100인분 합계</td><td class="r">${won(tv)}</td></tr><tr><td colspan="2"><b>1인 원가</b> <span class="sub">(쿠팡 참고 시세만으로는 ${won(tr/100)})</span></td><td class="r"><b>${won(tv/100)}</b></td></tr></table></div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn sec" data-a="dclose">닫기</button></div>`)},
+    dlg(`<h3>${esc(d.name)} — 원가 근거</h3>${d.auto?'<div class="note">이 메뉴의 재료와 양은 이름을 보고 자동으로 추정한 값입니다. 요리 목록의 ‘수정’에서 실제 양으로 고쳐 주세요.</div>':''}<p class="sub" style="margin-bottom:8px">100인분 기준입니다. 재료마다 어떤 가격으로 계산했는지와 근거 상품을 볼 수 있습니다.</p><div class="tw"><table><tr><th>재료·양</th><th>단가와 근거</th><th class="r">금액</th></tr>${rows}<tr class="tot"><td colspan="2">100인분 합계</td><td class="r">${won(tv)}</td></tr><tr><td colspan="2"><b>1인 원가</b> <span class="sub">(쿠팡 참고 시세만으로는 ${won(tr/100)})</span></td><td class="r"><b>${won(tv/100)}</b></td></tr></table></div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn sec" data-a="dclose">닫기</button></div>`)},
   dishMgr(){V.dishMgr=!V.dishMgr;render()},
   dishEdit(el){const id=el.dataset.id,d=id?JSON.parse(JSON.stringify(S.dishes[id])):{name:'',cat:'주찬',seasons:'',ing:{}};ED={id,d,rows:Object.entries(d.ing)};dishDlg()},
   dishRow(el){dishRead();if(el.dataset.i!==undefined)ED.rows.splice(+el.dataset.i,1);else ED.rows.push([Object.keys(S.ings)[0],1]);dishDlg()},
-  dishSave(){dishRead();if(!ED.d.name)return toast('이름을 적어 주세요');ED.d.ing={};ED.rows.forEach(([k,q])=>{if(q>0)ED.d.ing[k]=(ED.d.ing[k]||0)+q});const id=ED.id||'c'+uid();S.dishes[id]=ED.d;commit('dishes',id);dclose();render()},
+  dishSave(){dishRead();if(!ED.d.name)return toast('이름을 적어 주세요');ED.d.ing={};ED.rows.forEach(([k,q])=>{if(q>0)ED.d.ing[k]=(ED.d.ing[k]||0)+q});const id=ED.id||'c'+uid();delete ED.d.auto;S.dishes[id]=ED.d;commit('dishes',id);dclose();render()},
   dishDel(){if(!confirm('이 요리를 삭제할까요? 이미 짠 식단에서도 빠집니다.'))return;delete S.dishes[ED.id];commit('dishes',ED.id);for(const d in S.weeks){const w=S.weeks[d];if(w.dishes.includes(ED.id)){w.dishes=w.dishes.filter(x=>x!==ED.id);commit('weeks',d)}}dclose();render()},
   // 매입
   buySet(k,fn){const d=V.week,w=getW(d),r=buyRows(d).find(x=>x.k===k),b=w.buy[k]||(w.buy[k]={qty:r?r.qty:1,price:r?r.price:eff(S.ings[k]),done:false});fn(b);commit('weeks',d);render()},
@@ -936,7 +958,7 @@ Object.assign(A,{
 });
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&A[el.dataset.a])A[el.dataset.a](el,e)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-c]');if(el&&A[el.dataset.c])A[el.dataset.c](el,e)});
-document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='pw'){e.preventDefault();A.login()}if(e.target.id==='td'||e.target.id==='tq'){e.preventDefault();A.todoAdd()}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='pw'){e.preventDefault();A.login()}if(e.target.id==='td'||e.target.id==='tq'){e.preventDefault();A.todoAdd()}if(e.target.classList.contains('dnm')){e.preventDefault();A.addDishName(e.target)}});
 render();
 if(location.hash==='#appr'&&!V.role)A.mode();
 if(REMOTE_URL){pull(true);setInterval(()=>{if(!document.hidden)pull()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
