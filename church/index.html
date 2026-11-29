@@ -1034,6 +1034,7 @@ document.addEventListener('input',e=>{if(e.target.id==='iq'){V.iq=e.target.value
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='pw'){e.preventDefault();A.login()}if(e.target.id==='td'||e.target.id==='tq'){e.preventDefault();A.todoAdd()}if(e.target.classList.contains('dnm')){e.preventDefault();A.addDishName(e.target)}});
 render();
 if(location.hash==='#appr'&&!V.role)A.mode();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(REMOTE_URL){pull(true);setInterval(()=>{if(!document.hidden)pull()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
 </script>
 </body>
