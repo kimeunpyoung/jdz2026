@@ -106,6 +106,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #cw{position:relative;display:inline-block;overflow:hidden;touch-action:none;line-height:0;border:1px solid var(--line);user-select:none}#ci{display:block;max-width:100%;max-height:52vh;pointer-events:none}#cb{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.5);pointer-events:none}#cb i{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--pri);border:3px solid #fff}#cb i:nth-child(1){left:-12px;top:-12px}#cb i:nth-child(2){right:-12px;top:-12px}#cb i:nth-child(3){left:-12px;bottom:-12px}#cb i:nth-child(4){right:-12px;bottom:-12px}
 .sb{border:1px solid var(--line);background:#fff;border-radius:18px;padding:7px 12px;margin:3px 4px 3px 0;cursor:pointer;font-size:.9rem}.sb small{color:var(--sub);font-size:.74rem}.sb.low{border-color:var(--bad);color:var(--bad)}.sb.in{background:var(--pri-l);color:var(--pri);cursor:default}
 .ing .us{grid-column:1/-1;font-size:.88rem;background:var(--pri-l);border-radius:8px;padding:5px 9px}
+.help summary{cursor:pointer;font-weight:700;color:var(--pri)}.help ul{padding-left:18px;margin-top:10px;font-size:.94rem}.help li{margin-bottom:6px}
 a.cp{color:var(--pri);font-size:.82rem;white-space:nowrap}
 .note{background:var(--acc-l);border-radius:10px;padding:10px 12px;font-size:.88rem;margin-bottom:14px}
 td .vb .btn{display:block;margin:3px 0 3px auto}.show-s{display:none}.todo .am{margin-left:auto}
@@ -549,6 +550,7 @@ const revealed=d=>Date.now()>=pd(d).getTime()+13.5*36e5;   // 주일 오후 1시
 const menuHtml=(ids,date)=>{const R=date&&revealed(date)?revs(date):[];return ids.length?'<ul class="menu-list">'+ids.filter(id=>S.dishes[id]).sort((a,b)=>CATS.indexOf(S.dishes[a].cat)-CATS.indexOf(S.dishes[b].cat)).map(id=>`<li><span>${S.dishes[id].cat}</span>${esc(S.dishes[id].name)}${star(rate(R.filter(r=>r.dish===id)))}</li>`).join('')+'</ul>':'<p class="sub">메뉴 준비 중입니다</p>'};
 const revBtn=d=>d<=today()&&W(d).dishes.length?`<div style="margin-top:10px">${ME.rev.includes(d)?'<span class="tag g">평가해 주셔서 감사합니다</span>':`<button class="btn sec sm" data-a="revOpen" data-d="${d}">★ 맛 평가 남기기</button>`}</div>`:'';
 const VIEW={};
+const memberHelp=()=>`<details class="card help"><summary>사용 방법</summary><ul><li><b>식단표</b> — 이번 주일과 다음 달 예정 메뉴를 봅니다. 화살표로 달을 넘깁니다.</li><li><b>맛 평가</b> — 식사한 주일에 「★ 맛 평가 남기기」를 눌러 메뉴별 별점과 한마디를 남깁니다. 결과는 주일 오후 1시 30분부터 보입니다.</li><li><b>애찬헌금</b> — 주일별 섬김이를 보고, 비어 있는 주일은 「예약하기」로 바로 예약합니다. 예약한 휴대폰에서 취소할 수 있습니다.</li><li><b>홈 화면에 추가</b> — 크롬(아이폰은 사파리)에서 열어 설치하면 앱처럼 쓸 수 있습니다.</li></ul></details>`;
 
 /* ───────── 신도: 식단표 ───────── */
 VIEW['m-menu']=()=>{
@@ -562,7 +564,7 @@ VIEW['m-menu']=()=>{
   if(ns>today()&&W(ls).dishes.length&&!ME.rev.includes(ls))h+=`<div class="card"><h3>지난 주일 (${md(ls)}) 식사는 어떠셨나요?</h3>${menuHtml(W(ls).dishes,ls)}${revBtn(ls)}</div>`;
   h+=monthNav()+sundays(o.y,o.m).map(d=>{const w=W(d),who=offs(d).map(x=>esc(x.name)).join(', ');
     return `<div class="card"><div class="row"><h3>${md(d)} 주일</h3><span class="sp"></span>${who?`<span class="tag g">애찬헌금 ${who}</span>`:''}</div>${menuHtml(w.dishes,d)}${w.note?`<p class="sub" style="margin-top:6px">${esc(w.note)}</p>`:''}${revBtn(d)}</div>`}).join('');
-  return h;
+  return h+memberHelp();
 };
 /* ───────── 신도: 애찬헌금 ───────── */
 VIEW['m-off']=()=>{
@@ -574,7 +576,7 @@ VIEW['m-off']=()=>{
     const btn=!past&&L.length<sl?`<button class="btn" data-a="offOpen" data-d="${d}">예약하기</button>`:(L.length>=sl?'<span class="tag g">예약 완료</span>':'');
     return `<div class="off${past?' past':''}"><div class="d">${md(d)}</div><div class="who">${who}</div>${btn}</div>`}).join('')+'</div>';
   h+='<p class="sub">빈 주일의 <b>예약하기</b>를 누르고 이름을 적으면 바로 표에 올라갑니다. 예약한 기기에서는 취소도 할 수 있습니다.</p>';
-  return h;
+  return h+memberHelp();
 };
 
 /* ───────── 관리자: 식단 ───────── */
@@ -735,7 +737,7 @@ VIEW.rec=()=>{
 /* ───────── 관리자: 설정 ───────── */
 VIEW.set=()=>{
   const s=S.settings,f=(k,l,t='text',x='')=>`<label class="f">${l}<input type="${t}" value="${esc(s[k])}" data-c="setF" data-f="${k}" ${x}></label>`;
-  return `<h2>설정</h2>${TEST_PIN?`<div class="note">테스트 기간이라 비밀번호 ${TEST_PIN}로도 들어올 수 있습니다. 실제 사용 전에 꼭 꺼 주세요.</div>`:''}
+  return `<div class="row" style="margin-bottom:12px"><h2 style="margin:0">설정</h2><span class="sp"></span><a class="btn sec sm man" href="manual.pdf" target="_blank" rel="noopener" style="text-decoration:none">📖 사용 설명서 보기</a></div>${TEST_PIN?`<div class="note">테스트 기간이라 비밀번호 ${TEST_PIN}로도 들어올 수 있습니다. 실제 사용 전에 꼭 꺼 주세요.</div>`:''}
   <div class="card">${f('church','교회 이름')}${f('servings','기본 식사 인원 (명)','number','min="1"')}${f('budget','1인 목표 식비 (원)','number','min="0" step="100"')}${f('slots','한 주에 받을 애찬헌금자 수','number','min="1" max="5"')}${f('guide','신도 안내 문구 (애찬헌금 표 위에 표시)')}${f('offerAmt','애찬헌금 1회 금액 (원)','number','min="0" step="10000"')}${f('weekBudget','한 주 기준액 = 헌금 + 교회 보조 (원)','number','min="0" step="10000"')}${f('opening','시작 이월금 (원)','number','step="1000"')}</div>
   <div class="card"><h3>관리자 비밀번호 변경</h3><div class="row"><input type="password" id="np" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><button class="btn sm" data-a="pin">변경</button></div><h3 style="margin-top:16px">부장(결재자) 비밀번호</h3><p class="sub" style="margin-bottom:6px">부장님이 이 비밀번호로 들어오면 결재 화면만 보입니다.${TEST_APPR_PIN?` 테스트 기간에는 ${TEST_APPR_PIN}로도 들어올 수 있습니다.`:''}</p><div class="row"><input type="password" id="np2" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><button class="btn sm" data-a="pin2">변경</button></div><h3 style="margin-top:16px">재무부장 비밀번호</h3><p class="sub" style="margin-bottom:6px">부서부장 결재가 끝난 결의서를 확인합니다.${TEST_FIN_PIN?` 테스트 기간에는 ${TEST_FIN_PIN}로도 들어올 수 있습니다.`:''}</p><div class="row"><input type="password" id="np3" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><button class="btn sm" data-a="pin3">변경</button></div></div>
   <div class="card"><h3>자료 백업</h3><p class="sub" style="margin-bottom:10px">${REMOTE_URL?'서버와 동기화 중입니다. 모든 기기가 같은 자료를 봅니다.':'지금은 <b>이 기기에만</b> 저장됩니다. 신도들이 각자 휴대폰에서 같은 표를 보고 예약하려면 서버 연결이 필요합니다 (README 참고).'}</p><div class="row"><button class="btn sec" data-a="exp">백업 파일 내려받기</button><label class="btn sec" style="cursor:pointer">백업 불러오기<input type="file" accept=".json" hidden data-c="imp"></label><span class="sp"></span><button class="btn warn" data-a="reset">전체 초기화</button></div></div>
@@ -966,7 +968,7 @@ const pdfBtns=()=>`<p>${V.pdf.pages}쪽 · 청구 ${won(V.pdf.total)} · 영수�
 const signPad=(sg,help)=>sg&&!V.signEdit?`<div class="row"><img src="${sg}" alt="저장된 서명" style="height:70px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:4px"><span class="sp"></span><button class="btn sec sm" data-a="sgEdit">다시 쓰기</button><button class="btn warn sm" data-a="sgDel">삭제</button></div>`:`<p class="sub">${help}</p><canvas id="sg" width="640" height="240" style="width:100%;max-width:480px;border:1px dashed #9a94a8;border-radius:10px;background:#fff;touch-action:none;margin:8px 0;display:block"></canvas><div class="row"><button class="btn sec sm" data-a="sgClear">지우기</button><button class="btn sm" data-a="sgSave">서명 저장</button>${sg?'<button class="btn sec sm" data-a="sgEdit">취소</button>':''}</div>`;
 VIEW.appr=()=>{
   const k=V.ak,me=AK[k],sg=store.get('aechan-sign-'+k),ds_=Object.keys(S.weeks).filter(d=>S.weeks[d].sg?.reqAt).sort().reverse(),c=S.settings.claim;
-  let h=!V.appr?'<div class="note">결재 현황입니다. 결재는 부서부장·재무부장 비밀번호로 들어온 기기에서만 할 수 있습니다.</div>':`<div class="row" style="margin-bottom:10px"><span class="sp"></span><button class="btn sec sm" data-a="logout">이 기기에서 로그아웃</button></div><div class="card"><h3>${me} 서명</h3>${signPad(sg,`처음 한 번만 아래 칸에 서명해 저장해 두세요. 다음부터는 ‘확인’만 누르면 이 서명이 결의서 ${me} 칸에 들어갑니다.`)}</div>`;
+  let h=!V.appr?'<div class="note">결재 현황입니다. 결재는 부서부장·재무부장 비밀번호로 들어온 기기에서만 할 수 있습니다.</div>':`<div class="row" style="margin-bottom:10px"><span class="sp"></span><a class="btn sec sm" href="manual.pdf" target="_blank" rel="noopener" style="text-decoration:none">📖 사용 설명서</a><button class="btn sec sm" data-a="logout">이 기기에서 로그아웃</button></div><div class="card"><h3>${me} 서명</h3>${signPad(sg,`처음 한 번만 아래 칸에 서명해 저장해 두세요. 다음부터는 ‘확인’만 누르면 이 서명이 결의서 ${me} 칸에 들어갑니다.`)}</div>`;
   if(!ds_.length)return h+'<p class="empty">결재를 기다리는 지출결의서가 없습니다.</p>';
   const st=(w,x)=>w.sg[x]?`<span class="tag g">${AK[x]} 완료</span>`:`<span class="tag r">${AK[x]} 대기</span>`;
   return h+ds_.map(d=>{const w=S.weeks[d],L=rcs(d),total=L.reduce((a,r)=>a+(+r.amount||0),0),ok=!!w.sg[k],wait=k==='fin'&&!w.sg.appr,all=w.sg.appr&&w.sg.fin;
