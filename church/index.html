@@ -143,7 +143,7 @@ baechu|배추|포기|4000|3
 mu|무|개|2500|3
 onion|양파|kg|2000|3
 daepa|대파|단|3000|3
-garlic|다진마늘|kg|9000|3
+garlic|다진마늘|kg|9000|5
 potato|감자|kg|3500|3
 carrot|당근|kg|3000|3
 hobak|애호박|개|2000|3
@@ -177,17 +177,20 @@ ricecake|절편|kg|9000|6
 nugget|치킨너겟(냉동)|kg|9000|4
 salt|소금|kg|1500|5
 pepper|후추|kg|30000|5
-sesameseed|참깨|kg|18000|5
+sesameseed|볶은참깨|kg|18000|5
 vinegar|식초|L|2500|5
 syrup|물엿·올리고당|kg|4000|5
 mirim|맛술|L|4000|5
-fishsauce|액젓|L|6000|5
+fishsauce|멸치액젓|L|6000|5
 oyster|굴소스|kg|9000|5
 gukganjang|국간장|L|6000|5
 ssamjang|쌈장|kg|7000|5
 frying|튀김가루|kg|3000|5
 ketchup|케첩|kg|4500|5
-mayo|마요네즈|kg|7000|5`;
+mayo|마요네즈|kg|7000|5
+tunaaek|참치액|L|9000|5
+perillaoil|들기름|L|28000|5
+perillapowder|들깨가루|kg|20000|5`;
 // 이름|분류|제철|재료:100인분 기준량
 const DISH_SEED=`쌀밥|밥||rice:11
 잡곡밥|밥||rice:9,grain:2
@@ -437,6 +440,7 @@ function normalize(s){
   if(!s.settings.h26k){for(const k in b.ings)if(!s.ings[k])s.ings[k]=b.ings[k];const hv=new Set(Object.values(s.dishes).map(d=>d.name));for(const id in b.dishes)if(isKid(b.dishes[id])&&!hv.has(b.dishes[id].name))s.dishes[s.dishes[id]?'k'+id:id]=b.dishes[id];
     if(+s.settings.servings===100)s.settings.servings=130;for(const d in s.weeks)if(s.weeks[d].hist&&+s.weeks[d].servings===100)s.weeks[d].servings=130;s.settings.h26k=1}
   if(!s.settings.h26q){for(const id in s.dishes){const d=s.dishes[id];if(d.name==='어린이 소시지볶음'&&d.ing.ham===2)d.ing={ham:.35,oil:.05};if(d.name==='치킨너겟'&&d.ing.nugget===2.5)d.ing={nugget:.7,oil:.2}}s.settings.h26q=1}
+  if(!s.settings.h26t){for(const k in b.ings)if(!s.ings[k])s.ings[k]=b.ings[k];const g=s.ings;if(g.garlic&&g.garlic.cat==='채소')g.garlic.cat='양념';if(g.sesameseed?.name==='참깨')g.sesameseed.name='볶은참깨';if(g.fishsauce?.name==='액젓')g.fishsauce.name='멸치액젓';s.settings.h26t=1}
   if(!s.settings.h26s){for(const k in b.ings)if(!s.ings[k])s.ings[k]=b.ings[k];s.settings.h26s=1}
   if(!s.settings.h26r){for(const id in s.dishes){const d=s.dishes[id];if(!Object.keys(d.ing||{}).length){const g=guessDish(d.name,s.ings);if(Object.keys(g.ing).length){d.ing=g.ing;d.auto=true}}}s.settings.h26r=1}
   if(!s.settings.h26a){for(const d in s.offerings)for(const id in s.offerings[d]){const o=s.offerings[d][id];if(id.startsWith('h2026')&&!+o.amount&&o.name!=='교회 섬김'){o.amount=+s.settings.offerAmt||300000;o.paid=true}}s.settings.h26a=1}
