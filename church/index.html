@@ -1038,18 +1038,24 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id
 render();
 if(location.hash==='#appr'&&!V.role)A.mode();
 /* ───────── 홈 화면 설치 안내 ───────── */
-let insEvt=null;
+let insEvt=null,insOut=false;
 const insStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 function insShow(){if(insStandalone()||location.protocol==='file:')return;const no=+(store.get('aechan-ins-no')||0);if(Date.now()-no<7*864e5)return;
   const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua),inapp=/KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\//i.test(ua),T=$('#insT'),B=$('#insB');
   if(insEvt){T.textContent='홈 화면에 설치하면 앱처럼 바로 열립니다.';B.hidden=false}
-  else if(inapp){T.textContent='오른쪽 위(또는 아래) 메뉴에서 ‘다른 브라우저로 열기’를 누른 뒤 설치할 수 있습니다.';B.hidden=true}
+  else if(inapp){insOut=true;T.textContent=ios?'카카오톡 안에서는 설치가 안 됩니다. 사파리로 열어 주세요.':'카카오톡 안에서는 설치가 안 됩니다. 크롬으로 열면 설치할 수 있습니다.';B.textContent=ios?'사파리로 열기':'크롬으로 열기';B.hidden=false}
   else if(ios){T.innerHTML='아래 <b style="display:inline">공유 버튼(□↑)</b> → <b style="display:inline">홈 화면에 추가</b>를 누르면 앱처럼 열립니다.';B.hidden=true}
   else{T.textContent='브라우저 메뉴(⋮)에서 ‘홈 화면에 추가’ 또는 ‘앱 설치’를 누르면 앱처럼 열립니다.';B.hidden=true}
   $('#ins').hidden=false}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();insEvt=e;store.set('aechan-ins-no',0);insShow()});
 addEventListener('appinstalled',()=>{$('#ins').hidden=true;toast('홈 화면에 설치했습니다')});
-A.insGo=async()=>{if(!insEvt)return;insEvt.prompt();try{await insEvt.userChoice}catch(e){}insEvt=null;$('#ins').hidden=true};
+A.insGo=async()=>{
+  if(insOut&&!insEvt){const u=location.href.split('#')[0],ua=navigator.userAgent;
+    if(/KAKAOTALK/i.test(ua))location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(u);
+    else if(/Android/i.test(ua))location.href='intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end';
+    else toast('오른쪽 아래 메뉴에서 ‘Safari로 열기’를 눌러 주세요');
+    return}
+  if(!insEvt)return;insEvt.prompt();try{await insEvt.userChoice}catch(e){}insEvt=null;$('#ins').hidden=true};
 A.insNo=()=>{$('#ins').hidden=true;store.set('aechan-ins-no',Date.now())};
 setTimeout(insShow,1200);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
