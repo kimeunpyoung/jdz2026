@@ -92,6 +92,8 @@ tr.done td{background:#f4f2fa}
 .empty{color:var(--sub);text-align:center;padding:22px 8px}
 dialog{border:0;border-radius:16px;padding:20px;width:min(520px,calc(100vw - 24px));max-height:90vh;overflow:auto;margin:auto}
 dialog::backdrop{background:rgba(0,0,0,.45)}
+#ins{position:fixed;left:10px;right:10px;bottom:10px;z-index:60;background:#fff;border:1px solid var(--pri);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:12px;display:flex;align-items:center;gap:10px;max-width:520px;margin:0 auto}#ins[hidden]{display:none}#ins img{width:46px;height:46px;border-radius:10px;border:1px solid var(--line);flex:0 0 auto}#ins .t{flex:1;min-width:0;font-size:.86rem;line-height:1.35}#ins .t b{display:block;font-size:1rem}#ins .x{border:0;background:none;font-size:1.4rem;color:var(--sub);cursor:pointer;padding:0 4px}
+@media print{#ins{display:none!important}}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#26302b;color:#fff;padding:11px 18px;border-radius:24px;font-size:.92rem;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99;max-width:90vw}
 #toast.on{opacity:1}
 .st{font-style:normal;color:var(--acc);font-size:.85rem;margin-left:6px;white-space:nowrap}
@@ -116,6 +118,7 @@ td .vb .btn{display:block;margin:3px 0 3px auto}.show-s{display:none}.todo .am{m
 <nav id="nav"></nav>
 <main id="main"></main>
 <dialog id="dlg"></dialog>
+<div id="ins" hidden><img src="icon-192.png" alt=""><div class="t"><b>혜성교회 애찬</b><span id="insT"></span></div><button class="btn" id="insB" data-a="insGo">설치</button><button class="x" data-a="insNo" aria-label="닫기">×</button></div>
 <div id="toast"></div>
 <script>
 /* ───────── 설정: 여러 기기에서 같은 데이터를 쓰려면 Firebase Realtime Database 주소를 넣으세요 (README 참고) ───────── */
@@ -1034,6 +1037,21 @@ document.addEventListener('input',e=>{if(e.target.id==='iq'){V.iq=e.target.value
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='pw'){e.preventDefault();A.login()}if(e.target.id==='td'||e.target.id==='tq'){e.preventDefault();A.todoAdd()}if(e.target.classList.contains('dnm')){e.preventDefault();A.addDishName(e.target)}});
 render();
 if(location.hash==='#appr'&&!V.role)A.mode();
+/* ───────── 홈 화면 설치 안내 ───────── */
+let insEvt=null;
+const insStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function insShow(){if(insStandalone()||location.protocol==='file:')return;const no=+(store.get('aechan-ins-no')||0);if(Date.now()-no<7*864e5)return;
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua),inapp=/KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\//i.test(ua),T=$('#insT'),B=$('#insB');
+  if(insEvt){T.textContent='홈 화면에 설치하면 앱처럼 바로 열립니다.';B.hidden=false}
+  else if(inapp){T.textContent='오른쪽 위(또는 아래) 메뉴에서 ‘다른 브라우저로 열기’를 누른 뒤 설치할 수 있습니다.';B.hidden=true}
+  else if(ios){T.innerHTML='아래 <b style="display:inline">공유 버튼(□↑)</b> → <b style="display:inline">홈 화면에 추가</b>를 누르면 앱처럼 열립니다.';B.hidden=true}
+  else{T.textContent='브라우저 메뉴(⋮)에서 ‘홈 화면에 추가’ 또는 ‘앱 설치’를 누르면 앱처럼 열립니다.';B.hidden=true}
+  $('#ins').hidden=false}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();insEvt=e;store.set('aechan-ins-no',0);insShow()});
+addEventListener('appinstalled',()=>{$('#ins').hidden=true;toast('홈 화면에 설치했습니다')});
+A.insGo=async()=>{if(!insEvt)return;insEvt.prompt();try{await insEvt.userChoice}catch(e){}insEvt=null;$('#ins').hidden=true};
+A.insNo=()=>{$('#ins').hidden=true;store.set('aechan-ins-no',Date.now())};
+setTimeout(insShow,1200);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(REMOTE_URL){pull(true);setInterval(()=>{if(!document.hidden)pull()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
 </script>
