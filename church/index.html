@@ -108,7 +108,7 @@ a.cp{color:var(--pri);font-size:.82rem;white-space:nowrap}
 /* ───────── 설정: 여러 기기에서 같은 데이터를 쓰려면 Firebase Realtime Database 주소를 넣으세요 (README 참고) ───────── */
 const REMOTE_URL = '';   // 예: 'https://my-church-default-rtdb.firebaseio.com'
 
-const OWNER_PIN = '9999';      // 총괄(김은평) 비밀번호: 관리자 화면 전체 + 결재 현황
+const OWNER_PIN = '9999';      // 팀원(김은평, 시스템 관리) 비밀번호: 관리자 화면 전체 + 결재 현황
 const TEST_FIN_PIN = '3333';   // 테스트 기간용 재무부장 비밀번호. 테스트가 끝나면 '' 로 비우세요.
 const TEST_APPR_PIN = '2222';  // 테스트 기간용 부장(결재자) 비밀번호. 테스트가 끝나면 '' 로 비우세요.
 const TEST_PIN = '1111';  // 테스트 기간용 관리자 비밀번호. 테스트가 끝나면 '' 로 비우세요.
@@ -321,7 +321,7 @@ const monthNav=()=>{const o=curYm();return `<div class="mnav"><button data-a="ym
 function render(){
   const tabs=V.owner?[...TABS_A.slice(0,-1),['appr','결재'],TABS_A.at(-1)]:V.admin?TABS_A:V.appr?[['appr','결재']]:TABS_M;if(!tabs.some(t=>t[0]===V.tab))V.tab=tabs[0][0];
   document.title=S.settings.church+' 애찬';
-  $('#hT').innerHTML='사회봉사부 애찬팀<small>'+(V.owner?'총괄 · 김은평':V.admin?'담당자':V.appr?AK[V.ak]+' 결재':'주일 애찬 안내')+'</small>';
+  $('#hT').innerHTML='사회봉사부 애찬팀<small>'+(V.owner?'팀원 · 김은평':V.admin?'담당자':V.appr?AK[V.ak]+' 결재':'주일 애찬 안내')+'</small>';
   $('#hM').textContent=!V.role?'관리자':V.asMember?'관리자 화면':'교인 화면';
   $('#nav').innerHTML=tabs.map(t=>`<button class="${t[0]===V.tab?'on':''}" data-a="tab" data-t="${t[0]}">${t[1]}</button>`).join('');
   $('#main').innerHTML=VIEW[V.tab]();afterRender();
