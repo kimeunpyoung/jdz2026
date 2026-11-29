@@ -87,7 +87,10 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .st{font-style:normal;color:var(--acc);font-size:.85rem;margin-left:6px;white-space:nowrap}
 .stars button{font-size:2rem;line-height:1;border:0;background:none;color:#e0a100;cursor:pointer;padding:0 3px}
 .rv{border-top:1px dashed var(--line);padding:12px 0}.rv:first-of-type{border:0}
-.todo{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}.todo.dn span{text-decoration:line-through;color:var(--sub)}.todo span{flex:1}.todo input{width:22px;height:22px;flex:0 0 auto}
+.todo{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}.todo.dn .tn{text-decoration:line-through;color:var(--sub)}.todo .tn{flex:1;min-width:0}.todo input[type=checkbox]{width:22px;height:22px;flex:0 0 auto}.todo input.n{width:64px;padding:6px 4px}.todo .am{min-width:74px;text-align:right;font-variant-numeric:tabular-nums}
+.ing{display:grid;grid-template-columns:1.5fr 1.2fr 1fr 1.1fr 1.1fr auto;gap:8px 10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}.ing.low{background:var(--bad-l)}.ing input.n{width:70px}
+@media(max-width:640px){.ing{grid-template-columns:1fr 1fr}.ing .nm{grid-row:1;grid-column:1}.ing .ed{grid-row:1;grid-column:2;justify-self:end}}
+a.cp{color:var(--pri);font-size:.82rem;white-space:nowrap}
 .note{background:var(--acc-l);border-radius:10px;padding:10px 12px;font-size:.88rem;margin-bottom:14px}
 @media(max-width:560px){.hide-s{display:none}th,td{padding:7px 4px}input.n{width:74px;padding:8px 4px}}
 @media print{header,nav,.noprint,.mnav,.wk{display:none!important}body{background:#fff}.card{border:0;padding:0}main{padding:0}input{border:0!important}}
@@ -279,7 +282,11 @@ async function pull(force){
 /* ───────── 계산 ───────── */
 const W=d=>S.weeks[d]||{servings:S.settings.servings,dishes:[],buy:{},note:''};
 function getW(d){if(!S.weeks[d])S.weeks[d]={servings:S.settings.servings,dishes:[],buy:{},note:''};return S.weeks[d]}
-const dishCost=d=>Object.entries(d.ing||{}).reduce((a,[k,q])=>a+q*(S.ings[k]?.price||0),0)/100;
+const eff=g=>g?(+g.vprice>0?+g.vprice:+g.price||0):0;   // 거래처 단가가 있으면 그 값, 없으면 참고 시세
+const cpUrl=n=>'https://www.coupang.com/np/search?q='+encodeURIComponent(n);
+const cpLink=n=>`<a class="cp noprint" href="${cpUrl(n)}" target="_blank" rel="noopener">쿠팡 시세 ↗</a>`;
+const dishCost=d=>Object.entries(d.ing||{}).reduce((a,[k,q])=>a+q*eff(S.ings[k]),0)/100;
+const dishCostRef=d=>Object.entries(d.ing||{}).reduce((a,[k,q])=>a+q*(+S.ings[k]?.price||0),0)/100;
 const menuCost=ids=>ids.reduce((a,id)=>a+(S.dishes[id]?dishCost(S.dishes[id]):0),0);
 function need(d){const w=W(d),o={};w.dishes.forEach(id=>{const x=S.dishes[id];if(x)for(const k in x.ing)o[k]=(o[k]||0)+x.ing[k]*w.servings/100});return o}
 function recQty(ing,x){if(x<=0)return 0;return /^(kg|L)$/i.test(ing.unit)?Math.ceil(x*2-1e-9)/2:Math.ceil(x-1e-9)}
@@ -342,29 +349,33 @@ VIEW.plan=()=>{
   const o=curYm(),DR=dishRates();
   const opts='<option value="">+ 메뉴 추가</option>'+CATS.map(c=>`<optgroup label="${c}">`+Object.entries(S.dishes).filter(e=>e[1].cat===c).map(([id,d])=>`<option value="${id}">${esc(d.name)} (${won(dishCost(d))}${DR[id]?' · ★'+DR[id].a.toFixed(1):''})</option>`).join('')+'</optgroup>').join('');
   let h=monthNav()+sundays(o.y,o.m).map(d=>{const w=W(d),c=menuCost(w.dishes),over=S.settings.budget&&c>S.settings.budget;
-    return `<div class="card"><div class="row"><h3>${md(d)} 주일</h3><span class="sp"></span><span class="sub">1인 약 <b class="${over?'neg':''}">${won(c)}</b> · 합계 ${won(c*w.servings)}</span></div>
+    return `<div class="card"><div class="row"><h3>${md(d)} 주일</h3><span class="sp"></span><span class="sub">1인 약 <b class="${over?'neg':''}">${won(c)}</b> · 합계 ${won(c*w.servings)}<br>쿠팡 참고 시세로는 1인 ${won(w.dishes.reduce((a,id)=>a+(S.dishes[id]?dishCostRef(S.dishes[id]):0),0))}</span></div>
     <div>${w.dishes.map((id,i)=>S.dishes[id]?`<span class="chip"><i>${S.dishes[id].cat}</i>${esc(S.dishes[id].name)}${star(rate(revs(d).filter(r=>r.dish===id)))}<button data-a="rmDish" data-d="${d}" data-i="${i}" aria-label="삭제">×</button></span>`:'').join('')||'<span class="sub">아직 메뉴가 없습니다</span>'}</div>
     <div class="row" style="margin-top:10px"><select data-c="addDish" data-d="${d}">${opts}</select><label class="sub">인원 <input class="n" type="number" min="0" value="${w.servings}" data-c="wServ" data-d="${d}"></label><span class="sp"></span><button class="btn sec sm" data-a="goBuy" data-d="${d}">매입 목록 →</button></div>
     <input class="w" type="text" style="margin-top:8px" placeholder="메모 (예: 추수감사주일, 생일 떡 준비)" value="${esc(w.note||'')}" data-c="wNote" data-d="${d}"></div>`}).join('');
   h+=`<div class="card"><div class="row"><h3 style="margin:0">요리·레시피 (${Object.keys(S.dishes).length}종)</h3><span class="sp"></span><button class="btn sec sm" data-a="dishMgr">${V.dishMgr?'접기':'펼치기'}</button><button class="btn sm" data-a="dishEdit">+ 새 요리</button></div>`;
-  if(V.dishMgr)h+='<div class="tw"><table><tr><th>분류</th><th>요리</th><th>제철</th><th class="r">1인 원가</th><th></th></tr>'+Object.entries(S.dishes).sort((a,b)=>CATS.indexOf(a[1].cat)-CATS.indexOf(b[1].cat)).map(([id,d])=>`<tr><td>${d.cat}</td><td>${esc(d.name)}</td><td>${d.seasons?d.seasons.split(',').map(s=>SEAS[s]).join('·'):'연중'}</td><td class="r">${won(dishCost(d))}</td><td class="r"><button class="btn sec sm" data-a="dishEdit" data-id="${id}">수정</button></td></tr>`).join('')+'</table></div>';
+  if(V.dishMgr)h+='<div class="tw"><table><tr><th>분류</th><th>요리</th><th>제철</th><th class="r">1인 원가<br>(쿠팡 참고)</th><th class="r">1인 원가<br>(거래처 반영)</th><th></th></tr>'+Object.entries(S.dishes).sort((a,b)=>CATS.indexOf(a[1].cat)-CATS.indexOf(b[1].cat)).map(([id,d])=>`<tr><td>${d.cat}</td><td>${esc(d.name)}</td><td>${d.seasons?d.seasons.split(',').map(s=>SEAS[s]).join('·'):'연중'}</td><td class="r">${won(dishCostRef(d))}</td><td class="r"><b>${won(dishCost(d))}</b></td><td class="r"><button class="btn sec sm" data-a="dishEdit" data-id="${id}">수정</button></td></tr>`).join('')+'</table></div>';
   return h+'</div>';
 };
 /* ───────── 관리자: 매입 ───────── */
 function buyRows(d){const w=W(d),n=need(d),ids=[...new Set([...Object.keys(n),...Object.keys(w.buy)])].filter(k=>S.ings[k]);
   return ids.map(k=>{const g=S.ings[k],b=w.buy[k],nd=n[k]||0,stock=g.stock-(b?.done?b.qty:0),rec=recQty(g,nd-Math.max(stock,0));
-    return{k,g,nd,stock,rec,qty:b?b.qty:rec,price:b?b.price:g.price,done:!!b?.done,saved:!!b}}).sort((a,b)=>ICATS.indexOf(a.g.cat)-ICATS.indexOf(b.g.cat));}
+    return{k,g,nd,stock,rec,qty:b?b.qty:rec,price:b?b.price:eff(g),done:!!b?.done,saved:!!b}}).sort((a,b)=>ICATS.indexOf(a.g.cat)-ICATS.indexOf(b.g.cat));}
 VIEW.buy=()=>{
   const o=curYm(),su=sundays(o.y,o.m);if(!su.includes(V.week))V.week=su.find(d=>d>=today())||su[0];
   const d=V.week,w=W(d),rows=buyRows(d);
   let h=monthNav()+'<div class="wk">'+su.map(x=>`<button class="${x===d?'on':''}" data-a="week" data-d="${x}">${md(x)}</button>`).join('')+'</div>';
   const td=Object.entries(w.todo||{}).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
-  h+=`<div class="card"><h3>${md(d)} 주문·준비 메모</h3>${td.map(([id,t])=>`<div class="todo${t.done?' dn':''}"><input type="checkbox" ${t.done?'checked':''} data-c="todoTog" data-id="${id}" aria-label="완료"><span>${esc(t.t)}</span><button class="btn warn sm noprint" data-a="todoRm" data-id="${id}">×</button></div>`).join('')||'<p class="sub">미리 주문하거나 챙길 것을 적어 두세요. (예: 정육점에 앞다리 10kg 목요일까지 주문)</p>'}<div class="row noprint" style="margin-top:10px"><input type="text" id="td" style="flex:1" maxlength="100" placeholder="주문할 재료·할 일"><button class="btn sm" data-a="todoAdd">추가</button></div></div>`;
+  let tsum=0,tv=0,tr=0;
+  const trow=([id,t])=>{const g=S.ings[t.k],q=+t.qty||0,pr=g?eff(g):0,amt=q*pr;if(g&&q){tsum+=amt;g.vprice>0?tv++:tr++}
+    return `<div class="todo${t.done?' dn':''}"><input type="checkbox" ${t.done?'checked':''} data-c="todoTog" data-id="${id}" aria-label="완료"><div class="tn">${esc(g?g.name:t.t)}${g&&t.t?` <span class="sub">${esc(t.t)}</span>`:''}${g?`<div class="sub">${g.vprice>0?esc(g.vendor||'거래처')+' ':'쿠팡 참고 '}${won(pr)}/${esc(g.unit)}</div>`:''}</div>${g?`<input class="n" type="number" min="0" step="0.5" value="${num(q)}" data-c="todoQty" data-id="${id}" aria-label="수량"><span class="sub">${esc(g.unit)}</span><span class="am">${won(amt)}</span>`:''}<button class="btn warn sm noprint" data-a="todoRm" data-id="${id}">×</button></div>`};
+  const tbody=td.map(trow).join('');
+  h+=`<div class="card"><h3>${md(d)} 주문·준비 메모</h3>${tbody||'<p class="sub">미리 주문할 재료를 고르고 수량을 적으면 금액이 계산됩니다. 재료를 고르지 않고 할 일만 적어도 됩니다.</p>'}${tv+tr?`<div class="row" style="padding-top:10px"><b>주문 예상 합계</b><span class="sp"></span><b>${won(tsum)}</b></div><p class="sub">거래처 단가 ${tv}건${tr?` · 쿠팡 참고 시세 ${tr}건 (거래처 단가를 넣으면 그 값으로 바뀝니다)`:''}</p>`:''}<div class="row noprint" style="margin-top:10px"><select id="tk" style="flex:1 1 130px"><option value="">재료 선택 (없으면 메모만)</option>${Object.entries(S.ings).sort((a,b)=>ICATS.indexOf(a[1].cat)-ICATS.indexOf(b[1].cat)).map(([k,g])=>`<option value="${k}">${esc(g.name)} (${esc(g.unit)})</option>`).join('')}</select><input class="n" type="number" id="tq" min="0" step="0.5" placeholder="수량" aria-label="수량"><input type="text" id="td" style="flex:1 1 130px" maxlength="100" placeholder="메모 (예: 목요일까지)"><button class="btn sm" data-a="todoAdd">추가</button></div></div>`;
   h+=`<div class="card"><div class="row"><h3 style="margin:0">${md(d)} 매입 목록</h3><span class="sub">${w.servings}명 · ${w.dishes.map(i=>esc(S.dishes[i]?.name||'')).join(', ')||'메뉴 없음'}</span><span class="sp"></span><button class="btn sec sm noprint" data-a="print">인쇄</button></div>`;
   if(!rows.length)h+='<p class="empty">식단 탭에서 이 주의 메뉴를 먼저 정하면 필요한 재료와 양이 자동으로 계산됩니다.</p>';
   else{let est=0,act=0;
     h+='<div class="tw"><table><tr><th>재료</th><th class="r">필요량</th><th class="r hide-s">재고</th><th class="r">매입량</th><th class="r">단가</th><th class="r">금액</th><th>구매</th></tr>'+rows.map(r=>{const amt=r.qty*r.price;est+=amt;if(r.done)act+=amt;
-      return `<tr class="${r.done?'done':''}"><td>${esc(r.g.name)}${!r.nd?` <button class="btn warn sm noprint" data-a="buyRm" data-k="${r.k}">×</button>`:''}</td><td class="r">${num(r.nd)}${r.g.unit}</td><td class="r hide-s">${num(r.stock)}</td><td class="r"><input class="n" type="number" min="0" step="0.5" value="${num(r.qty)}" data-c="buyQty" data-k="${r.k}" aria-label="${esc(r.g.name)} 매입량"></td><td class="r"><input class="n" type="number" min="0" step="100" value="${r.price}" data-c="buyPrice" data-k="${r.k}" aria-label="${esc(r.g.name)} 단가"></td><td class="r">${won(amt)}</td><td><input type="checkbox" style="width:22px;height:22px" ${r.done?'checked':''} data-c="buyDone" data-k="${r.k}" aria-label="${esc(r.g.name)} 구매 완료"></td></tr>`}).join('')+
+      return `<tr class="${r.done?'done':''}"><td>${esc(r.g.name)}${r.g.vendor?`<div class="sub">${esc(r.g.vendor)}</div>`:''}${!r.nd?` <button class="btn warn sm noprint" data-a="buyRm" data-k="${r.k}">×</button>`:''}</td><td class="r">${num(r.nd)}${r.g.unit}</td><td class="r hide-s">${num(r.stock)}</td><td class="r"><input class="n" type="number" min="0" step="0.5" value="${num(r.qty)}" data-c="buyQty" data-k="${r.k}" aria-label="${esc(r.g.name)} 매입량"></td><td class="r"><input class="n" type="number" min="0" step="100" value="${r.price}" data-c="buyPrice" data-k="${r.k}" aria-label="${esc(r.g.name)} 단가"></td><td class="r">${won(amt)}</td><td><input type="checkbox" style="width:22px;height:22px" ${r.done?'checked':''} data-c="buyDone" data-k="${r.k}" aria-label="${esc(r.g.name)} 구매 완료"></td></tr>`}).join('')+
       `<tr class="tot"><td colspan="2">예상 합계</td><td class="hide-s"></td><td class="r" colspan="3">${won(est)}</td><td></td></tr><tr><td colspan="2"><b>구매 완료 합계</b></td><td class="hide-s"></td><td class="r" colspan="3"><b>${won(act)}</b></td><td></td></tr></table></div>`;
     h+='<p class="sub" style="margin-top:8px">매입량은 (필요량 − 현재 재고)를 올림한 값입니다. 구매에 체크하면 재고에 더해지고 결산 지출에 잡힙니다.</p>';}
   const ex=Object.entries(S.ings).filter(([k])=>!rows.some(r=>r.k===k));
@@ -376,8 +387,8 @@ VIEW.stock=()=>{
   const L=Object.entries(S.ings).sort((a,b)=>ICATS.indexOf(a[1].cat)-ICATS.indexOf(b[1].cat)),low=L.filter(([,g])=>g.min>0&&g.stock<g.min);
   let h=`<div class="row" style="margin-bottom:12px"><h2 style="margin:0">재료 관리</h2><span class="sp"></span><button class="btn sm" data-a="ingEdit">+ 새 재료</button></div>`;
   if(low.length)h+=`<div class="note">재고 부족: ${low.map(([,g])=>esc(g.name)+' '+num(g.stock)+g.unit).join(', ')}</div>`;
-  h+='<div class="card"><div class="tw"><table><tr><th>분류</th><th>재료</th><th class="r">재고</th><th class="r">최소</th><th class="r">단가</th><th class="r hide-s">재고 금액</th><th></th></tr>'+L.map(([k,g])=>`<tr class="${g.min>0&&g.stock<g.min?'low':''}"><td class="sub">${g.cat}</td><td>${esc(g.name)}</td><td class="r"><input class="n" type="number" step="0.5" value="${num(g.stock)}" data-c="ingF" data-f="stock" data-k="${k}" aria-label="${esc(g.name)} 재고"> ${g.unit}</td><td class="r"><input class="n" type="number" min="0" step="0.5" value="${num(g.min)}" data-c="ingF" data-f="min" data-k="${k}" aria-label="${esc(g.name)} 최소 재고"></td><td class="r">${won(g.price)}</td><td class="r hide-s">${won(g.stock*g.price)}</td><td class="r"><button class="btn sec sm" data-a="ingEdit" data-k="${k}">수정</button></td></tr>`).join('')+
-    `<tr class="tot"><td colspan="5">재고 자산 합계</td><td class="r hide-s">${won(L.reduce((a,[,g])=>a+g.stock*g.price,0))}</td><td></td></tr></table></div></div>`;
+  h+='<div class="note">금액 계산에는 <b>거래처 단가</b>를 먼저 쓰고, 없으면 <b>참고 시세</b>를 씁니다. 참고 시세는 자동으로 갱신되지 않으니 ‘쿠팡 시세’를 눌러 확인한 뒤 고쳐 주세요.</div><div class="card">'+L.map(([k,g])=>`<div class="ing${g.min>0&&g.stock<g.min?' low':''}"><div class="nm"><b>${esc(g.name)}</b> <span class="sub">${g.cat}</span></div><label class="sub">재고 <input class="n" type="number" step="0.5" value="${num(g.stock)}" data-c="ingF" data-f="stock" data-k="${k}"> ${esc(g.unit)}</label><label class="sub">최소 <input class="n" type="number" min="0" step="0.5" value="${num(g.min)}" data-c="ingF" data-f="min" data-k="${k}"></label><div><span class="sub">거래처</span> ${g.vprice>0?`<b>${won(g.vprice)}</b><div class="sub">${esc(g.vendor||'')}</div>`:'<span class="sub">미입력</span>'}</div><div><span class="sub">참고</span> ${won(g.price)}<div>${cpLink(g.name)}</div></div><button class="btn sec sm ed" data-a="ingEdit" data-k="${k}">수정</button></div>`).join('')+
+    `<div class="row" style="padding-top:12px"><b>재고 자산 합계</b><span class="sp"></span><b>${won(L.reduce((a,[,g])=>a+g.stock*eff(g),0))}</b></div></div>`;
   return h;
 };
 /* ───────── 관리자: 헌금 ───────── */
@@ -425,7 +436,7 @@ VIEW.stats=()=>{
 };
 /* ───────── 관리자: 메뉴추천 ───────── */
 function gapWeeks(id,d,extra){let g=99;const t=pd(d).getTime();const chk=(x,ids)=>{if(x!==d&&ids.includes(id))g=Math.min(g,Math.abs(pd(x).getTime()-t)/6048e5)};for(const x in S.weeks)chk(x,S.weeks[x].dishes);for(const x in extra)chk(x,extra[x].dishes);return g}
-function stockFrac(d){let tot=0,cov=0;for(const k in d.ing){const g=S.ings[k];if(!g)continue;const c=d.ing[k]*g.price;tot+=c;if(g.stock>0)cov+=c*Math.min(1,g.stock/(d.ing[k]*S.settings.servings/100||1))}return tot?cov/tot:0}
+function stockFrac(d){let tot=0,cov=0;for(const k in d.ing){const g=S.ings[k];if(!g)continue;const c=d.ing[k]*eff(g);tot+=c;if(g.stock>0)cov+=c*Math.min(1,g.stock/(d.ing[k]*S.settings.servings/100||1))}return tot?cov/tot:0}
 function recommend(dates,opt){
   const DR=dishRates(),out={},se=season(pd(dates[0]).getMonth()+1),jan=pd(dates[0]).getMonth()===0;
   const ilp=dates.length>=3?Math.floor(Math.random()*dates.length):-1;
@@ -497,10 +508,10 @@ const A={
   dishSave(){dishRead();if(!ED.d.name)return toast('이름을 적어 주세요');ED.d.ing={};ED.rows.forEach(([k,q])=>{if(q>0)ED.d.ing[k]=(ED.d.ing[k]||0)+q});const id=ED.id||'c'+uid();S.dishes[id]=ED.d;commit('dishes',id);dclose();render()},
   dishDel(){if(!confirm('이 요리를 삭제할까요? 이미 짠 식단에서도 빠집니다.'))return;delete S.dishes[ED.id];commit('dishes',ED.id);for(const d in S.weeks){const w=S.weeks[d];if(w.dishes.includes(ED.id)){w.dishes=w.dishes.filter(x=>x!==ED.id);commit('weeks',d)}}dclose();render()},
   // 매입
-  buySet(k,fn){const d=V.week,w=getW(d),r=buyRows(d).find(x=>x.k===k),b=w.buy[k]||(w.buy[k]={qty:r?r.qty:1,price:r?r.price:S.ings[k].price,done:false});fn(b);commit('weeks',d);render()},
+  buySet(k,fn){const d=V.week,w=getW(d),r=buyRows(d).find(x=>x.k===k),b=w.buy[k]||(w.buy[k]={qty:r?r.qty:1,price:r?r.price:eff(S.ings[k]),done:false});fn(b);commit('weeks',d);render()},
   buyQty(el){const k=el.dataset.k,q=Math.max(0,+el.value||0);A.buySet(k,b=>{if(b.done){S.ings[k].stock=num(S.ings[k].stock+q-b.qty);commit('ings',k)}b.qty=q})},
-  buyPrice(el){const k=el.dataset.k;A.buySet(k,b=>{b.price=Math.max(0,+el.value||0);if(b.done){S.ings[k].price=b.price;commit('ings',k)}})},
-  buyDone(el){const k=el.dataset.k;A.buySet(k,b=>{b.done=el.checked;S.ings[k].stock=num(S.ings[k].stock+(b.done?b.qty:-b.qty));if(b.done)S.ings[k].price=b.price;commit('ings',k)})},
+  buyPrice(el){const k=el.dataset.k;A.buySet(k,b=>{b.price=Math.max(0,+el.value||0);if(b.done){S.ings[k].vprice=b.price;commit('ings',k)}})},
+  buyDone(el){const k=el.dataset.k;A.buySet(k,b=>{b.done=el.checked;S.ings[k].stock=num(S.ings[k].stock+(b.done?b.qty:-b.qty));if(b.done)S.ings[k].vprice=b.price;commit('ings',k)})},
   buyAdd(el){if(el.value)A.buySet(el.value,()=>{})},
   buyRm(el){const w=getW(V.week),b=w.buy[el.dataset.k];if(b?.done){S.ings[el.dataset.k].stock=num(S.ings[el.dataset.k].stock-b.qty);commit('ings',el.dataset.k)}delete w.buy[el.dataset.k];commit('weeks',V.week);render()},
   useDo(){const d=V.week,w=getW(d),n=need(d);if(!confirm(md(d)+' 식단에 쓴 재료를 재고에서 뺄까요?'))return;w.used={};for(const k in n){const g=S.ings[k];if(!g)continue;const u=num(Math.min(Math.max(g.stock,0),n[k]));if(u>0){w.used[k]=u;g.stock=num(g.stock-u);commit('ings',k)}}w.used._=1;commit('weeks',d);render();toast('재고에서 차감했습니다')},
@@ -509,8 +520,8 @@ const A={
   // 재료
   ingF(el){const g=S.ings[el.dataset.k];g[el.dataset.f]=+el.value||0;commit('ings',el.dataset.k);render()},
   ingEdit(el){const k=el.dataset.k,g=k?S.ings[k]:{name:'',unit:'kg',price:0,cat:'채소',stock:0,min:0};ED={k};
-    dlg(`<h3>${k?'재료 수정':'새 재료'}</h3><label class="f">이름<input type="text" id="gn" value="${esc(g.name)}"></label><label class="f">분류<select id="gc">${ICATS.map(c=>`<option ${c===g.cat?'selected':''}>${c}</option>`).join('')}</select></label><label class="f">단위 (kg, 개, 단, 모, 판 …)<input type="text" id="gu" value="${esc(g.unit)}"></label><label class="f">단가 (단위당, 원)<input type="number" id="gp" min="0" step="100" value="${g.price}"></label>${dfoot('ingSave','저장',k?'<button class="btn warn" data-a="ingDel">삭제</button>':'')}`)},
-  ingSave(){const name=$('#gn').value.trim();if(!name)return toast('이름을 적어 주세요');const k=ED.k||'g'+uid();S.ings[k]=Object.assign(S.ings[k]||{stock:0,min:0},{name,cat:$('#gc').value,unit:$('#gu').value.trim()||'kg',price:+$('#gp').value||0});commit('ings',k);dclose();render()},
+    dlg(`<h3>${k?'재료 수정':'새 재료'}</h3><label class="f">이름<input type="text" id="gn" value="${esc(g.name)}"></label><label class="f">분류<select id="gc">${ICATS.map(c=>`<option ${c===g.cat?'selected':''}>${c}</option>`).join('')}</select></label><label class="f">단위 (kg, 개, 단, 모, 판 …)<input type="text" id="gu" value="${esc(g.unit)}"></label><label class="f">매입처 (거래처 이름)<input type="text" id="gv" list="vl" maxlength="30" value="${esc(g.vendor||'')}" placeholder="예: ○○정육점, 농협 하나로마트"><datalist id="vl">${[...new Set(Object.values(S.ings).map(x=>x.vendor).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}</datalist></label><label class="f">거래처 단가 (단위당, 원) — 입력하면 계산에 이 값을 씁니다<input type="number" id="gvp" min="0" step="100" value="${+g.vprice||''}" placeholder="비워 두면 참고 시세로 계산"></label><label class="f">참고 시세 (단위당, 원) ${k?cpLink(g.name):''}<input type="number" id="gp" min="0" step="100" value="${g.price}"></label>${dfoot('ingSave','저장',k?'<button class="btn warn" data-a="ingDel">삭제</button>':'')}`)},
+  ingSave(){const name=$('#gn').value.trim();if(!name)return toast('이름을 적어 주세요');const k=ED.k||'g'+uid();S.ings[k]=Object.assign(S.ings[k]||{stock:0,min:0},{name,cat:$('#gc').value,unit:$('#gu').value.trim()||'kg',price:+$('#gp').value||0,vendor:$('#gv').value.trim(),vprice:+$('#gvp').value||0});commit('ings',k);dclose();render()},
   ingDel(){const used=Object.values(S.dishes).filter(d=>ED.k in d.ing).map(d=>d.name);if(used.length)return toast('레시피에서 쓰는 재료입니다: '+used.slice(0,3).join(', '));if(!confirm('이 재료를 삭제할까요?'))return;delete S.ings[ED.k];commit('ings',ED.k);dclose();render()},
   // 헌금
   offOpen(el){const d=el.dataset.d;ED={d};
@@ -535,8 +546,9 @@ const A={
     ME.rev.push(d);if(name)ME.name=name;store.set('aechan-me',ME);saveLocal();dclose();render();toast('소중한 의견 감사합니다!')},
   revDel(el){if(!confirm('이 평가를 삭제할까요?'))return;delete S.reviews[el.dataset.d]?.[el.dataset.id];saveLocal();rput('reviews/'+el.dataset.d+'/'+el.dataset.id,null);render()},
   // 주문 메모
-  todoAdd(){const t=$('#td').value.trim();if(!t)return;const w=getW(V.week);(w.todo=w.todo||{})[uid()]={t,done:false,at:Date.now()};commit('weeks',V.week);render();$('#td')?.focus()},
+  todoAdd(){const t=$('#td').value.trim(),k=$('#tk').value,qty=Math.max(0,+$('#tq').value||0);if(!t&&!k)return toast('재료를 고르거나 메모를 적어 주세요');if(k&&!qty)return toast('수량을 적어 주세요');const w=getW(V.week);(w.todo=w.todo||{})[uid()]={t,k,qty,done:false,at:Date.now()};commit('weeks',V.week);render();$('#td')?.focus()},
   todoTog(el){const t=getW(V.week).todo?.[el.dataset.id];if(t){t.done=el.checked;commit('weeks',V.week);render()}},
+  todoQty(el){const t=getW(V.week).todo?.[el.dataset.id];if(t){t.qty=Math.max(0,+el.value||0);commit('weeks',V.week);render()}},
   todoRm(el){delete getW(V.week).todo?.[el.dataset.id];commit('weeks',V.week);render()},
   // 결산
   ledOpen(){const o=curYm(),t=today();dlg(`<h3>기타 수입·지출</h3><label class="f">날짜<input type="date" id="ld" value="${t.startsWith(ymKey(o))?t:ymKey(o)+'-01'}"></label><label class="f">구분<select id="lt"><option value="out">지출</option><option value="in">수입</option></select></label><label class="f">내용<input type="text" id="ls" placeholder="예: 가스비, 일회용품"></label><label class="f">금액 (원)<input type="number" id="la" min="0" step="1000"></label>${dfoot('ledSave')}`)},
@@ -567,7 +579,7 @@ const A={
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&A[el.dataset.a])A[el.dataset.a](el,e)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-c]');if(el&&A[el.dataset.c])A[el.dataset.c](el,e)});
-document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='pw'){e.preventDefault();A.login()}if(e.target.id==='td'){e.preventDefault();A.todoAdd()}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='pw'){e.preventDefault();A.login()}if(e.target.id==='td'||e.target.id==='tq'){e.preventDefault();A.todoAdd()}});
 render();
 if(REMOTE_URL){pull(true);setInterval(()=>{if(!document.hidden)pull()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
 </script>
