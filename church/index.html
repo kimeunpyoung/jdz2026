@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>교회 식당 애찬 관리</title>
+<style>
+:root{--bg:#f7f4ee;--card:#fff;--ink:#26302b;--sub:#6b756f;--line:#e4dfd4;--pri:#2f6b4f;--pri-d:#24543e;--pri-l:#e7f1ec;--acc:#c8691f;--acc-l:#fbeede;--bad:#b3392f;--bad-l:#fbeae8;--ok:#2f6b4f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--pri);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:1.1rem;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header small{display:block;font-weight:400;font-size:.75rem;opacity:.85}
+.hbtn{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:20px;padding:7px 14px;font-size:.85rem;cursor:pointer;white-space:nowrap}
+nav{background:#fff;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;position:sticky;top:0;z-index:20}
+nav button{flex:1 0 auto;padding:13px 16px;border:0;background:none;border-bottom:3px solid transparent;color:var(--sub);cursor:pointer;font-size:.95rem;white-space:nowrap}
+nav button.on{color:var(--pri);border-bottom-color:var(--pri);font-weight:700}
+main{max-width:920px;margin:0 auto;padding:16px 16px 80px}
+h2{font-size:1.15rem;margin:4px 0 12px}
+h3{font-size:1rem;margin-bottom:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card.hl{border-color:var(--pri);background:var(--pri-l)}
+.mnav{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 16px}
+.mnav b{font-size:1.15rem;min-width:130px;text-align:center}
+.mnav button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:1.2rem;cursor:pointer}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;font-weight:600;font-size:.95rem}
+.btn:hover{background:var(--pri-d)}
+.btn.sec{background:#fff;color:var(--pri);border:1px solid var(--pri)}
+.btn.warn{background:#fff;color:var(--bad);border:1px solid var(--bad)}
+.btn.sm{padding:6px 11px;font-size:.85rem;border-radius:8px}
+.btn.big{padding:13px 20px;font-size:1.05rem;width:100%}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.sub{color:var(--sub);font-size:.88rem}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--pri-l);border-radius:20px;padding:5px 10px 5px 6px;margin:3px 4px 3px 0;font-size:.95rem}
+.chip i{font-style:normal;font-size:.72rem;background:var(--pri);color:#fff;border-radius:10px;padding:1px 7px}
+.chip button{border:0;background:none;cursor:pointer;color:var(--sub);font-size:1rem;line-height:1;padding:0 2px}
+.tag{display:inline-block;font-style:normal;font-size:.72rem;border-radius:10px;padding:1px 7px;background:var(--acc-l);color:var(--acc);margin-left:3px}
+.tag.g{background:var(--pri-l);color:var(--pri)}.tag.r{background:var(--bad-l);color:var(--bad)}
+input[type=text],input[type=number],input[type=password],input[type=date],select,textarea{border:1px solid #cfc9bc;border-radius:8px;padding:8px 10px;background:#fff;min-width:0}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+input.n{width:88px;text-align:right}
+input.w{width:100%}
+label.f{display:block;margin-bottom:12px;font-size:.9rem;color:var(--sub)}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:4px;color:var(--ink);font-size:1rem}
+.tw{overflow-x:auto;margin:0 -4px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:.8rem;color:var(--sub);font-weight:600;white-space:nowrap}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+tr.low td{background:var(--bad-l)}
+tr.done td{background:#f3f8f5}
+.menu-list{list-style:none;font-size:1.08rem}
+.menu-list li{padding:5px 0;border-bottom:1px dashed var(--line)}
+.menu-list li:last-child{border:0}
+.menu-list span{display:inline-block;width:46px;font-size:.78rem;color:var(--sub)}
+.wk{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}
+.wk button{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;cursor:pointer}
+.wk button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.stat div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.stat span{font-size:.8rem;color:var(--sub)}
+.neg{color:var(--bad)}.pos{color:var(--ok)}
+.bars{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:18px;border-bottom:1px solid var(--line)}
+.bars .g{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:3px;height:100%;position:relative}
+.bars .b{width:38%;max-width:26px;border-radius:4px 4px 0 0;min-height:1px}
+.b.in,.dot.in{background:var(--pri)}.b.out,.dot.out{background:var(--acc)}
+.bl{display:flex;gap:10px;font-size:.78rem;color:var(--sub);margin-top:4px}.bl span{flex:1;text-align:center}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.hb{display:grid;grid-template-columns:90px 1fr 96px;gap:8px;align-items:center;font-size:.9rem;margin:6px 0}
+.hb div{background:var(--pri-l);border-radius:4px;height:14px;overflow:hidden}.hb div i{display:block;height:100%;background:var(--pri)}
+.hb em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.off{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.off:last-child{border:0}
+.off .d{width:74px;font-weight:700;flex:0 0 auto}
+.off .who{flex:1;min-width:0}
+.off.past{opacity:.55}
+.empty{color:var(--sub);text-align:center;padding:22px 8px}
+dialog{border:0;border-radius:16px;padding:20px;width:min(520px,calc(100vw - 24px));max-height:90vh;overflow:auto;margin:auto}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#26302b;color:#fff;padding:11px 18px;border-radius:24px;font-size:.92rem;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99;max-width:90vw}
+#toast.on{opacity:1}
+.note{background:var(--acc-l);border-radius:10px;padding:10px 12px;font-size:.88rem;margin-bottom:14px}
+@media(max-width:560px){.hide-s{display:none}th,td{padding:7px 4px}input.n{width:70px}}
+@media print{header,nav,.noprint,.mnav,.wk{display:none!important}body{background:#fff}.card{border:0;padding:0}main{padding:0}input{border:0!important}}
+</style>
+</head>
+<body>
+<header><h1 id="hT"></h1><button class="hbtn" data-a="mode" id="hM"></button></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+<div id="toast"></div>
+<script>
+/* ───────── 설정: 여러 기기에서 같은 데이터를 쓰려면 Firebase Realtime Database 주소를 넣으세요 (README 참고) ───────── */
+const REMOTE_URL = '';   // 예: 'https://my-church-default-rtdb.firebaseio.com'
+
+const LS='aechan-v1', CATS=['밥','국','주찬','부찬','김치','일품','후식'], SEAS={sp:'봄',su:'여름',fa:'가을',wi:'겨울'};
+const ICATS=['곡류','육류·계란','수산','채소','가공','양념','과일·후식','기타'];
+const ING_SEED=`rice|쌀|kg|3200|0
+grain|잡곡|kg|6000|0
+noodle|소면|kg|3500|0
+tteok|떡국떡|kg|5000|0
+dangmyeon|당면|kg|8000|0
+flour|부침가루|kg|2500|0
+pork|돼지고기(앞다리)|kg|11000|1
+beefs|소고기(국거리)|kg|38000|1
+beefb|소고기(불고기)|kg|30000|1
+chicken|닭고기|kg|7000|1
+egg|계란|판|7500|1
+ham|햄·소시지|kg|9000|1
+mackerel|고등어|kg|12000|2
+squid|오징어|kg|15000|2
+eomuk|어묵|kg|6000|2
+anchovy|멸치|kg|25000|2
+miyeok|건미역|kg|30000|2
+gim|김|봉|9000|2
+bugeo|북어채|kg|35000|2
+dongtae|동태|kg|7000|2
+baechu|배추|포기|4000|3
+mu|무|개|2500|3
+onion|양파|kg|2000|3
+daepa|대파|단|3000|3
+garlic|다진마늘|kg|9000|3
+potato|감자|kg|3500|3
+carrot|당근|kg|3000|3
+hobak|애호박|개|2000|3
+kongnamul|콩나물|kg|2500|3
+spinach|시금치|단|3500|3
+cucumber|오이|개|1000|3
+cabbage|양배추|통|4000|3
+mushroom|버섯|kg|8000|3
+lettuce|상추|kg|9000|3
+sukju|숙주|kg|3000|3
+gosari|고사리|kg|15000|3
+buchu|부추|단|3000|3
+siraegi|시래기|kg|6000|3
+tofu|두부|모|1500|4
+kimchi|배추김치|kg|5000|4
+kkakdugi|깍두기|kg|4500|4
+curry|카레가루|kg|9000|4
+jjajang|짜장가루|kg|8000|4
+ganjang|간장|L|5000|5
+gochujang|고추장|kg|9000|5
+doenjang|된장|kg|7000|5
+gochugaru|고춧가루|kg|30000|5
+oil|식용유|L|4500|5
+sesame|참기름|L|25000|5
+sugar|설탕|kg|2000|5
+gyul|귤|kg|4000|6
+apple|사과|kg|6000|6
+watermelon|수박|통|20000|6
+banana|바나나|kg|3500|6
+ricecake|절편|kg|9000|6`;
+// 이름|분류|제철|재료:100인분 기준량
+const DISH_SEED=`쌀밥|밥||rice:11
+잡곡밥|밥||rice:9,grain:2
+콩나물밥|밥||rice:10,kongnamul:6,ganjang:0.5
+된장국|국||doenjang:1.5,tofu:8,hobak:5,onion:2,anchovy:0.3
+미역국|국||miyeok:0.5,beefs:2,garlic:0.2,ganjang:0.5
+콩나물국|국||kongnamul:5,daepa:2,garlic:0.2
+소고기무국|국|fa,wi|beefs:2.5,mu:6,daepa:2
+북어국|국||bugeo:0.8,mu:4,egg:1,daepa:2
+육개장|국|wi|beefs:3,gosari:2,sukju:3,daepa:4,gochugaru:0.5
+김치찌개|국||kimchi:8,pork:3,tofu:8,daepa:2
+시래기된장국|국|fa,wi|siraegi:4,doenjang:1.5,anchovy:0.3
+어묵국|국|wi|eomuk:4,mu:5,daepa:2
+오이냉국|국|su|cucumber:25,miyeok:0.3
+동태찌개|국|wi|dongtae:8,mu:6,tofu:6,daepa:2,gochugaru:0.4
+감자국|국|su|potato:6,onion:2,daepa:2,egg:1
+배추된장국|국|fa,wi|baechu:6,doenjang:1.5,anchovy:0.3
+제육볶음|주찬||pork:9,onion:4,daepa:2,gochujang:1.5,gochugaru:0.3,garlic:0.4
+소불고기|주찬||beefb:7,onion:4,carrot:1,ganjang:1.2,sugar:0.5,daepa:2
+닭볶음탕|주찬||chicken:14,potato:6,carrot:2,onion:3,gochujang:1.2
+고등어조림|주찬||mackerel:9,mu:6,ganjang:1,gochugaru:0.3
+오징어볶음|주찬||squid:8,onion:4,cabbage:2,gochujang:1.5
+돼지고기수육|주찬|fa,wi|pork:12,doenjang:0.5,lettuce:2
+두부조림|주찬||tofu:25,ganjang:1,daepa:2,gochugaru:0.2
+계란말이|주찬||egg:7,carrot:1,daepa:1,oil:0.5
+닭갈비|주찬||chicken:12,cabbage:4,gochujang:1.5,onion:3
+잡채|주찬||dangmyeon:2.5,pork:2,spinach:3,carrot:2,onion:3,mushroom:1.5,ganjang:1,sesame:0.2
+소시지야채볶음|주찬||ham:5,onion:3,carrot:1,cabbage:1,oil:0.3
+콩나물무침|부찬||kongnamul:6,sesame:0.1,daepa:1
+시금치나물|부찬|sp,wi|spinach:12,sesame:0.1,garlic:0.1
+어묵볶음|부찬||eomuk:4,onion:2,ganjang:0.5,oil:0.3
+감자조림|부찬|su|potato:8,ganjang:0.8,sugar:0.3
+오이무침|부찬|su|cucumber:30,gochugaru:0.2,onion:1
+멸치볶음|부찬||anchovy:1.5,sugar:0.3,oil:0.3
+애호박볶음|부찬|su|hobak:12,onion:2
+무생채|부찬|fa,wi|mu:6,gochugaru:0.3,sugar:0.2
+숙주나물|부찬||sukju:7,sesame:0.1
+버섯볶음|부찬|fa|mushroom:5,onion:2
+부추전|부찬|sp,su|buchu:6,flour:3,oil:1,onion:2
+김구이|부찬||gim:3
+상추겉절이|부찬|sp,su|lettuce:3,gochugaru:0.2,sesame:0.1
+고사리나물|부찬||gosari:3,sesame:0.1
+배추김치|김치||kimchi:5
+깍두기|김치||kkakdugi:5
+배추겉절이|김치|sp,fa|baechu:8,gochugaru:0.6,garlic:0.3,buchu:1
+비빔밥|일품||rice:11,kongnamul:5,spinach:5,carrot:2,hobak:6,egg:3.4,gochujang:2,sesame:0.3
+카레라이스|일품||rice:11,pork:4,potato:7,carrot:3,onion:5,curry:2.5
+짜장밥|일품||rice:11,pork:4,onion:8,potato:5,cabbage:2,jjajang:2.5
+잔치국수|일품||noodle:10,hobak:6,egg:1.5,gim:1,anchovy:0.6,daepa:2,ganjang:0.8
+떡국|일품|wi|tteok:14,beefs:2.5,egg:2,gim:1,daepa:2
+귤|후식|wi|gyul:8
+사과|후식|fa|apple:8
+수박|후식|su|watermelon:6
+바나나|후식||banana:10
+절편|후식||ricecake:5`;
+const NOSOUP=['잔치국수','떡국'];
+
+/* ───────── 유틸 ───────── */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won=n=>Math.round(n||0).toLocaleString('ko-KR')+'원';
+const num=x=>+(+x||0).toFixed(2);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const p2=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const today=()=>ds(new Date());
+const md=s=>{const d=pd(s);return (d.getMonth()+1)+'월 '+d.getDate()+'일'};
+const ymKey=o=>o.y+'-'+p2(o.m);
+function sundays(y,m){const r=[],d=new Date(y,m-1,1);d.setDate(1+(7-d.getDay())%7);while(d.getMonth()===m-1){r.push(ds(d));d.setDate(d.getDate()+7)}return r}
+function addM(o,n){const d=new Date(o.y,o.m-1+n,1);return{y:d.getFullYear(),m:d.getMonth()+1}}
+function nextSunday(){const d=new Date();d.setDate(d.getDate()+(7-d.getDay())%7);return ds(d)}
+const season=m=>m>=3&&m<=5?'sp':m>=6&&m<=8?'su':m>=9&&m<=11?'fa':'wi';
+function hash(s){let a=0xdeadbeef^7,b=0x41c6ce57^7;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36)}
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ───────── 데이터 ───────── */
+function seed(){
+  const ings={},dishes={};
+  ING_SEED.split('\n').forEach(l=>{const[id,name,unit,price,c]=l.split('|');ings[id]={name,unit,price:+price,cat:ICATS[+c],stock:0,min:0}});
+  DISH_SEED.split('\n').forEach((l,i)=>{const[name,cat,se,ing]=l.split('|');const o={};ing.split(',').forEach(x=>{const[k,v]=x.split(':');o[k]=+v});dishes['d'+(i+1)]={name,cat,seasons:se||'',ing:o}});
+  return{settings:{church:'우리교회',servings:100,budget:3000,slots:1,guide:'',opening:0,pin:hash('1234')},ings,dishes,weeks:{},offerings:{},ledger:{}};
+}
+function normalize(s){
+  const b=seed();s=s||{};
+  s.settings=Object.assign(b.settings,s.settings||{});
+  for(const k of['ings','dishes','weeks','offerings','ledger'])if(!s[k]||typeof s[k]!=='object')s[k]=(k==='ings'||k==='dishes')?b[k]:{};
+  for(const d in s.dishes){s.dishes[d].ing=s.dishes[d].ing||{};s.dishes[d].seasons=s.dishes[d].seasons||''}
+  for(const w in s.weeks){const x=s.weeks[w];x.dishes=Array.isArray(x.dishes)?x.dishes.filter(Boolean):Object.values(x.dishes||{});x.buy=x.buy||{}}
+  for(const o in s.offerings)if(!s.offerings[o]||typeof s.offerings[o]!=='object')delete s.offerings[o];
+  return s;
+}
+let S=normalize(store.get(LS));
+let ME=store.get('aechan-me')||{name:'',ids:[]};
+const V={admin:sessionStorage.getItem('aechan-adm')==='1',tab:null,ym:{},week:null,rec:null,dishMgr:false,recOpt:{dessert:false}};
+function saveLocal(){store.set(LS,S)}
+let pending=0;
+async function rput(path,val){
+  if(!REMOTE_URL)return true;pending++;
+  try{const r=await fetch(REMOTE_URL+'/aechan/'+path+'.json',val==null?{method:'DELETE'}:{method:'PUT',body:JSON.stringify(val)});if(!r.ok)throw 0;return true}
+  catch(e){toast('서버 저장 실패 — 네트워크를 확인해 주세요');return false}finally{pending--}
+}
+function commit(coll,id){saveLocal();return id===undefined?rput(coll,S[coll]):rput(coll+'/'+id,S[coll][id]??null)}
+async function pull(force){
+  if(!REMOTE_URL||pending)return;
+  try{const r=await fetch(REMOTE_URL+'/aechan.json');if(!r.ok)return;const data=await r.json();
+    if(pending)return;
+    if(data==null){await rput('',S);return}
+    const before=JSON.stringify(S);S=normalize(data);saveLocal();
+    const busy=$('#dlg').open||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||'');
+    if(force||(JSON.stringify(S)!==before&&!busy))render();
+  }catch(e){}
+}
+
+/* ───────── 계산 ───────── */
+const W=d=>S.weeks[d]||{servings:S.settings.servings,dishes:[],buy:{},note:''};
+function getW(d){if(!S.weeks[d])S.weeks[d]={servings:S.settings.servings,dishes:[],buy:{},note:''};return S.weeks[d]}
+const dishCost=d=>Object.entries(d.ing||{}).reduce((a,[k,q])=>a+q*(S.ings[k]?.price||0),0)/100;
+const menuCost=ids=>ids.reduce((a,id)=>a+(S.dishes[id]?dishCost(S.dishes[id]):0),0);
+function need(d){const w=W(d),o={};w.dishes.forEach(id=>{const x=S.dishes[id];if(x)for(const k in x.ing)o[k]=(o[k]||0)+x.ing[k]*w.servings/100});return o}
+function recQty(ing,x){if(x<=0)return 0;return /^(kg|L)$/i.test(ing.unit)?Math.ceil(x*2-1e-9)/2:Math.ceil(x-1e-9)}
+const offs=d=>Object.entries(S.offerings[d]||{}).map(([id,o])=>({id,...o})).sort((a,b)=>(a.at||0)-(b.at||0));
+function totals(pred){
+  const t={offer:0,otherIn:0,buy:0,otherOut:0,servings:0};
+  for(const d in S.offerings)if(pred(d))for(const o of offs(d))if(o.paid)t.offer+=+o.amount||0;
+  for(const d in S.weeks)if(pred(d)){const w=S.weeks[d];let b=0;for(const k in w.buy)if(w.buy[k].done)b+=w.buy[k].qty*w.buy[k].price;t.buy+=b;if(w.dishes.length)t.servings+=+w.servings||0}
+  for(const id in S.ledger){const l=S.ledger[id];if(pred(l.date))t[l.type==='in'?'otherIn':'otherOut']+=+l.amount||0}
+  t.inc=t.offer+t.otherIn;t.exp=t.buy+t.otherOut;t.net=t.inc-t.exp;return t;
+}
+
+/* ───────── 화면 공통 ───────── */
+const TABS_M=[['m-menu','식단표'],['m-off','애찬헌금']];
+const TABS_A=[['plan','식단'],['buy','매입'],['stock','재료'],['offer','헌금'],['settle','결산'],['stats','분석'],['rec','메뉴추천'],['set','설정']];
+function curYm(){if(!V.ym[V.tab]){const t=pd(nextSunday());let o={y:t.getFullYear(),m:t.getMonth()+1};if(V.tab==='m-menu'||V.tab==='rec'){const n=new Date();o=addM({y:n.getFullYear(),m:n.getMonth()+1},1)}V.ym[V.tab]=o}return V.ym[V.tab]}
+const monthNav=()=>{const o=curYm();return `<div class="mnav"><button data-a="ym" data-n="-1" aria-label="이전 달">‹</button><b>${o.y}년 ${o.m}월</b><button data-a="ym" data-n="1" aria-label="다음 달">›</button></div>`};
+function render(){
+  const tabs=V.admin?TABS_A:TABS_M;if(!tabs.some(t=>t[0]===V.tab))V.tab=tabs[0][0];
+  document.title=S.settings.church+' 애찬';
+  $('#hT').innerHTML=esc(S.settings.church)+' 식당<small>'+(V.admin?'관리자 모드':'주일 애찬 안내')+'</small>';
+  $('#hM').textContent=V.admin?'신도 화면으로':'관리자';
+  $('#nav').innerHTML=tabs.map(t=>`<button class="${t[0]===V.tab?'on':''}" data-a="tab" data-t="${t[0]}">${t[1]}</button>`).join('');
+  $('#main').innerHTML=VIEW[V.tab]();
+}
+const menuHtml=ids=>ids.length?'<ul class="menu-list">'+ids.map(id=>S.dishes[id]).filter(Boolean).sort((a,b)=>CATS.indexOf(a.cat)-CATS.indexOf(b.cat)).map(d=>`<li><span>${d.cat}</span>${esc(d.name)}</li>`).join('')+'</ul>':'<p class="sub">메뉴 준비 중입니다</p>';
+const VIEW={};
+
+/* ───────── 신도: 식단표 ───────── */
+VIEW['m-menu']=()=>{
+  const o=curYm(),ns=nextSunday(),w=W(ns);
+  let h=`<div class="card hl"><h3>이번 주일 (${md(ns)}) 애찬</h3>${menuHtml(w.dishes)}${w.note?`<p class="sub" style="margin-top:6px">${esc(w.note)}</p>`:''}</div>`;
+  h+=monthNav()+sundays(o.y,o.m).map(d=>{const w=W(d),who=offs(d).map(x=>esc(x.name)).join(', ');
+    return `<div class="card"><div class="row"><h3>${md(d)} 주일</h3><span class="sp"></span>${who?`<span class="tag g">애찬헌금 ${who}</span>`:''}</div>${menuHtml(w.dishes)}${w.note?`<p class="sub" style="margin-top:6px">${esc(w.note)}</p>`:''}</div>`}).join('');
+  return h;
+};
+/* ───────── 신도: 애찬헌금 ───────── */
+VIEW['m-off']=()=>{
+  const o=curYm(),t=today(),sl=+S.settings.slots||1;
+  let h=monthNav();
+  if(S.settings.guide)h+=`<div class="note">${esc(S.settings.guide)}</div>`;
+  h+='<div class="card">'+sundays(o.y,o.m).map(d=>{const L=offs(d),past=d<t;
+    const who=L.length?L.map(x=>`<div><b>${esc(x.name)}</b>${x.memo?` <span class="sub">· ${esc(x.memo)}</span>`:''}${ME.ids.includes(x.id)&&!past?` <button class="btn warn sm" data-a="offCancel" data-d="${d}" data-id="${x.id}">취소</button>`:''}</div>`).join(''):'<span class="sub">'+(past?'—':'비어 있습니다')+'</span>';
+    const btn=!past&&L.length<sl?`<button class="btn" data-a="offOpen" data-d="${d}">예약하기</button>`:(L.length>=sl?'<span class="tag g">예약 완료</span>':'');
+    return `<div class="off${past?' past':''}"><div class="d">${md(d)}</div><div class="who">${who}</div>${btn}</div>`}).join('')+'</div>';
+  h+='<p class="sub">빈 주일의 <b>예약하기</b>를 누르고 이름을 적으면 바로 표에 올라갑니다. 예약한 기기에서는 취소도 할 수 있습니다.</p>';
+  return h;
+};
+
+/* ───────── 관리자: 식단 ───────── */
+VIEW.plan=()=>{
+  const o=curYm();
+  const opts='<option value="">+ 메뉴 추가</option>'+CATS.map(c=>`<optgroup label="${c}">`+Object.entries(S.dishes).filter(e=>e[1].cat===c).map(([id,d])=>`<option value="${id}">${esc(d.name)} (${won(dishCost(d))})</option>`).join('')+'</optgroup>').join('');
+  let h=monthNav()+sundays(o.y,o.m).map(d=>{const w=W(d),c=menuCost(w.dishes),over=S.settings.budget&&c>S.settings.budget;
+    return `<div class="card"><div class="row"><h3>${md(d)} 주일</h3><span class="sp"></span><span class="sub">1인 약 <b class="${over?'neg':''}">${won(c)}</b> · 합계 ${won(c*w.servings)}</span></div>
+    <div>${w.dishes.map((id,i)=>S.dishes[id]?`<span class="chip"><i>${S.dishes[id].cat}</i>${esc(S.dishes[id].name)}<button data-a="rmDish" data-d="${d}" data-i="${i}" aria-label="삭제">×</button></span>`:'').join('')||'<span class="sub">아직 메뉴가 없습니다</span>'}</div>
+    <div class="row" style="margin-top:10px"><select data-c="addDish" data-d="${d}">${opts}</select><label class="sub">인원 <input class="n" type="number" min="0" value="${w.servings}" data-c="wServ" data-d="${d}"></label><span class="sp"></span><button class="btn sec sm" data-a="goBuy" data-d="${d}">매입 목록 →</button></div>
+    <input class="w" type="text" style="margin-top:8px" placeholder="메모 (예: 추수감사주일, 생일 떡 준비)" value="${esc(w.note||'')}" data-c="wNote" data-d="${d}"></div>`}).join('');
+  h+=`<div class="card"><div class="row"><h3 style="margin:0">요리·레시피 (${Object.keys(S.dishes).length}종)</h3><span class="sp"></span><button class="btn sec sm" data-a="dishMgr">${V.dishMgr?'접기':'펼치기'}</button><button class="btn sm" data-a="dishEdit">+ 새 요리</button></div>`;
+  if(V.dishMgr)h+='<div class="tw"><table><tr><th>분류</th><th>요리</th><th>제철</th><th class="r">1인 원가</th><th></th></tr>'+Object.entries(S.dishes).sort((a,b)=>CATS.indexOf(a[1].cat)-CATS.indexOf(b[1].cat)).map(([id,d])=>`<tr><td>${d.cat}</td><td>${esc(d.name)}</td><td>${d.seasons?d.seasons.split(',').map(s=>SEAS[s]).join('·'):'연중'}</td><td class="r">${won(dishCost(d))}</td><td class="r"><button class="btn sec sm" data-a="dishEdit" data-id="${id}">수정</button></td></tr>`).join('')+'</table></div>';
+  return h+'</div>';
+};
+/* ───────── 관리자: 매입 ───────── */
+function buyRows(d){const w=W(d),n=need(d),ids=[...new Set([...Object.keys(n),...Object.keys(w.buy)])].filter(k=>S.ings[k]);
+  return ids.map(k=>{const g=S.ings[k],b=w.buy[k],nd=n[k]||0,stock=g.stock-(b?.done?b.qty:0),rec=recQty(g,nd-Math.max(stock,0));
+    return{k,g,nd,stock,rec,qty:b?b.qty:rec,price:b?b.price:g.price,done:!!b?.done,saved:!!b}}).sort((a,b)=>ICATS.indexOf(a.g.cat)-ICATS.indexOf(b.g.cat));}
+VIEW.buy=()=>{
+  const o=curYm(),su=sundays(o.y,o.m);if(!su.includes(V.week))V.week=su.find(d=>d>=today())||su[0];
+  const d=V.week,w=W(d),rows=buyRows(d);
+  let h=monthNav()+'<div class="wk">'+su.map(x=>`<button class="${x===d?'on':''}" data-a="week" data-d="${x}">${md(x)}</button>`).join('')+'</div>';
+  h+=`<div class="card"><div class="row"><h3 style="margin:0">${md(d)} 매입 목록</h3><span class="sub">${w.servings}명 · ${w.dishes.map(i=>esc(S.dishes[i]?.name||'')).join(', ')||'메뉴 없음'}</span><span class="sp"></span><button class="btn sec sm noprint" data-a="print">인쇄</button></div>`;
+  if(!rows.length)h+='<p class="empty">식단 탭에서 이 주의 메뉴를 먼저 정하면 필요한 재료와 양이 자동으로 계산됩니다.</p>';
+  else{let est=0,act=0;
+    h+='<div class="tw"><table><tr><th>재료</th><th class="r">필요량</th><th class="r hide-s">재고</th><th class="r">매입량</th><th class="r">단가</th><th class="r">금액</th><th>구매</th></tr>'+rows.map(r=>{const amt=r.qty*r.price;est+=amt;if(r.done)act+=amt;
+      return `<tr class="${r.done?'done':''}"><td>${esc(r.g.name)}${!r.nd?` <button class="btn warn sm noprint" data-a="buyRm" data-k="${r.k}">×</button>`:''}</td><td class="r">${num(r.nd)}${r.g.unit}</td><td class="r hide-s">${num(r.stock)}</td><td class="r"><input class="n" type="number" min="0" step="0.5" value="${num(r.qty)}" data-c="buyQty" data-k="${r.k}" aria-label="${esc(r.g.name)} 매입량"></td><td class="r"><input class="n" type="number" min="0" step="100" value="${r.price}" data-c="buyPrice" data-k="${r.k}" aria-label="${esc(r.g.name)} 단가"></td><td class="r">${won(amt)}</td><td><input type="checkbox" style="width:22px;height:22px" ${r.done?'checked':''} data-c="buyDone" data-k="${r.k}" aria-label="${esc(r.g.name)} 구매 완료"></td></tr>`}).join('')+
+      `<tr class="tot"><td colspan="2">예상 합계</td><td class="hide-s"></td><td class="r" colspan="3">${won(est)}</td><td></td></tr><tr><td colspan="2"><b>구매 완료 합계</b></td><td class="hide-s"></td><td class="r" colspan="3"><b>${won(act)}</b></td><td></td></tr></table></div>`;
+    h+='<p class="sub" style="margin-top:8px">매입량은 (필요량 − 현재 재고)를 올림한 값입니다. 구매에 체크하면 재고에 더해지고 결산 지출에 잡힙니다.</p>';}
+  const ex=Object.entries(S.ings).filter(([k])=>!rows.some(r=>r.k===k));
+  h+=`<div class="row noprint" style="margin-top:12px"><select data-c="buyAdd"><option value="">+ 다른 품목 추가</option>${ex.map(([k,g])=>`<option value="${k}">${esc(g.name)}</option>`).join('')}</select><span class="sp"></span>${rows.length?(w.used?`<span class="tag g">재고 차감 완료</span><button class="btn sec sm" data-a="useUndo">되돌리기</button>`:`<button class="btn sm" data-a="useDo">조리 완료 · 재고 차감</button>`):''}</div></div>`;
+  return h;
+};
+/* ───────── 관리자: 재료 ───────── */
+VIEW.stock=()=>{
+  const L=Object.entries(S.ings).sort((a,b)=>ICATS.indexOf(a[1].cat)-ICATS.indexOf(b[1].cat)),low=L.filter(([,g])=>g.min>0&&g.stock<g.min);
+  let h=`<div class="row" style="margin-bottom:12px"><h2 style="margin:0">재료 관리</h2><span class="sp"></span><button class="btn sm" data-a="ingEdit">+ 새 재료</button></div>`;
+  if(low.length)h+=`<div class="note">재고 부족: ${low.map(([,g])=>esc(g.name)+' '+num(g.stock)+g.unit).join(', ')}</div>`;
+  h+='<div class="card"><div class="tw"><table><tr><th>분류</th><th>재료</th><th class="r">재고</th><th class="r">최소</th><th class="r">단가</th><th class="r hide-s">재고 금액</th><th></th></tr>'+L.map(([k,g])=>`<tr class="${g.min>0&&g.stock<g.min?'low':''}"><td class="sub">${g.cat}</td><td>${esc(g.name)}</td><td class="r"><input class="n" type="number" step="0.5" value="${num(g.stock)}" data-c="ingF" data-f="stock" data-k="${k}" aria-label="${esc(g.name)} 재고"> ${g.unit}</td><td class="r"><input class="n" type="number" min="0" step="0.5" value="${num(g.min)}" data-c="ingF" data-f="min" data-k="${k}" aria-label="${esc(g.name)} 최소 재고"></td><td class="r">${won(g.price)}</td><td class="r hide-s">${won(g.stock*g.price)}</td><td class="r"><button class="btn sec sm" data-a="ingEdit" data-k="${k}">수정</button></td></tr>`).join('')+
+    `<tr class="tot"><td colspan="5">재고 자산 합계</td><td class="r hide-s">${won(L.reduce((a,[,g])=>a+g.stock*g.price,0))}</td><td></td></tr></table></div></div>`;
+  return h;
+};
+/* ───────── 관리자: 헌금 ───────── */
+VIEW.offer=()=>{
+  const o=curYm();let sum=0,paid=0;
+  const body=sundays(o.y,o.m).map(d=>{const L=offs(d);
+    return `<div class="card"><div class="row"><h3 style="margin:0">${md(d)}</h3><span class="sp"></span><button class="btn sec sm" data-a="offOpen" data-d="${d}">+ 헌금자 추가</button></div>`+(L.length?'<div class="tw"><table>'+L.map(x=>{sum+=+x.amount||0;if(x.paid)paid+=+x.amount||0;
+      return `<tr><td><b>${esc(x.name)}</b>${x.by==='member'?'<span class="tag">신도 예약</span>':''}<div class="sub">${esc(x.memo||'')}</div></td><td class="r"><input class="n" style="width:110px" type="number" min="0" step="10000" value="${+x.amount||0}" data-c="offAmt" data-d="${d}" data-id="${x.id}" aria-label="금액"></td><td><label class="sub"><input type="checkbox" ${x.paid?'checked':''} data-c="offPaid" data-d="${d}" data-id="${x.id}"> 입금</label></td><td class="r"><button class="btn warn sm" data-a="offDel" data-d="${d}" data-id="${x.id}">삭제</button></td></tr>`}).join('')+'</table></div>':'<p class="sub">헌금자가 없습니다</p>')+'</div>'}).join('');
+  return monthNav()+`<div class="stat"><div><b>${won(sum)}</b><span>이달 약정 합계</span></div><div><b>${won(paid)}</b><span>입금 확인</span></div><div><b class="${sum-paid?'neg':''}">${won(sum-paid)}</b><span>미입금</span></div></div>`+body;
+};
+/* ───────── 관리자: 결산 ───────── */
+VIEW.settle=()=>{
+  const o=curYm(),k=ymKey(o),t=totals(d=>d.startsWith(k)),prev=totals(d=>d<k+'-01'),carry=(+S.settings.opening||0)+prev.net;
+  let h=monthNav()+`<div class="stat"><div><b>${won(carry)}</b><span>전월 이월</span></div><div><b class="pos">${won(t.inc)}</b><span>수입</span></div><div><b class="neg">${won(t.exp)}</b><span>지출</span></div><div><b class="${carry+t.net<0?'neg':''}">${won(carry+t.net)}</b><span>잔액</span></div></div>`;
+  h+='<div class="card"><h3>주별 결산</h3><div class="tw"><table><tr><th>주일</th><th class="r">애찬헌금</th><th class="r">식재료 매입</th><th class="r">차액</th><th class="r hide-s">1인 식비</th></tr>'+sundays(o.y,o.m).map(d=>{const x=totals(z=>z===d);x.net=x.offer-x.buy;
+    return `<tr><td>${md(d)}</td><td class="r">${won(x.offer)}</td><td class="r">${won(x.buy)}</td><td class="r ${x.net<0?'neg':''}">${won(x.net)}</td><td class="r hide-s">${x.servings&&x.buy?won(x.buy/x.servings):'—'}</td></tr>`}).join('')+
+    `<tr><td>기타 수입 / 지출</td><td class="r">${won(t.otherIn)}</td><td class="r">${won(t.otherOut)}</td><td class="r">${won(t.otherIn-t.otherOut)}</td><td class="hide-s"></td></tr><tr class="tot"><td>합계</td><td class="r">${won(t.inc)}</td><td class="r">${won(t.exp)}</td><td class="r ${t.net<0?'neg':''}">${won(t.net)}</td><td class="r hide-s">${t.servings&&t.buy?won(t.buy/t.servings):'—'}</td></tr></table></div></div>`;
+  const L=Object.entries(S.ledger).filter(e=>e[1].date.startsWith(k)).sort((a,b)=>a[1].date<b[1].date?-1:1);
+  h+=`<div class="card"><div class="row"><h3 style="margin:0">기타 수입·지출</h3><span class="sp"></span><button class="btn sm" data-a="ledOpen">+ 내역 추가</button></div>`+(L.length?'<div class="tw"><table>'+L.map(([id,l])=>`<tr><td>${md(l.date)}</td><td>${esc(l.desc)}</td><td class="r ${l.type==='in'?'pos':'neg'}">${l.type==='in'?'+':'−'}${won(l.amount)}</td><td class="r"><button class="btn warn sm" data-a="ledDel" data-id="${id}">삭제</button></td></tr>`).join('')+'</table></div>':'<p class="sub" style="margin-top:6px">가스비·소모품·특별 후원처럼 식재료 외 내역을 적어 주세요.</p>')+'</div>';
+  return h+'<button class="btn sec" data-a="csv">이달 결산 CSV 내려받기</button>';
+};
+/* ───────── 관리자: 분석 ───────── */
+VIEW.stats=()=>{
+  const n=new Date(),now={y:n.getFullYear(),m:n.getMonth()+1},ms=[...Array(6)].map((_,i)=>addM(now,i-5)),T=ms.map(o=>totals(d=>d.startsWith(ymKey(o)))),mx=Math.max(1,...T.flatMap(t=>[t.inc,t.exp]));
+  const from=ymKey(ms[0])+'-01',to=ymKey(addM(now,1))+'-01',cat={},item={},freq={};let filled=0,sun=0;
+  for(const d in S.weeks)if(d>=from&&d<to){const w=S.weeks[d];for(const k in w.buy)if(w.buy[k].done&&S.ings[k]){const a=w.buy[k].qty*w.buy[k].price;cat[S.ings[k].cat]=(cat[S.ings[k].cat]||0)+a;item[k]=(item[k]||0)+a}w.dishes.forEach(id=>{if(S.dishes[id])freq[id]=(freq[id]||0)+1})}
+  ms.forEach(o=>sundays(o.y,o.m).forEach(d=>{sun++;if(offs(d).length)filled++}));
+  const A=T.reduce((a,t)=>({inc:a.inc+t.inc,exp:a.exp+t.exp,buy:a.buy+t.buy,sv:a.sv+t.servings}),{inc:0,exp:0,buy:0,sv:0});
+  const hb=(o,lab,f)=>{const e=Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,8),m=Math.max(1,...e.map(x=>x[1]));return e.length?e.map(([k,v])=>`<div class="hb"><span>${esc(lab(k))}</span><div><i style="width:${v/m*100}%"></i></div><em>${f(v)}</em></div>`).join(''):'<p class="sub">아직 자료가 없습니다</p>'};
+  const topCat=Object.entries(cat).sort((a,b)=>b[1]-a[1])[0];
+  let h=`<h2>최근 6개월 분석</h2><div class="stat"><div><b>${won(A.inc)}</b><span>총 수입</span></div><div><b>${won(A.exp)}</b><span>총 지출</span></div><div><b>${A.sv&&A.buy?won(A.buy/A.sv):'—'}</b><span>1인 평균 식비</span></div><div><b>${sun?Math.round(filled/sun*100):0}%</b><span>애찬헌금 채움률 (${filled}/${sun}주)</span></div></div>`;
+  h+=`<div class="card"><div class="row"><h3 style="margin:0">월별 수입·지출</h3><span class="sp"></span><span class="sub"><i class="dot in"></i>수입 <i class="dot out" style="margin-left:8px"></i>지출</span></div><div class="bars">${T.map(t=>`<div class="g" title="수입 ${won(t.inc)} / 지출 ${won(t.exp)}"><div class="b in" style="height:${t.inc/mx*100}%"></div><div class="b out" style="height:${t.exp/mx*100}%"></div></div>`).join('')}</div><div class="bl">${ms.map(o=>`<span>${o.m}월</span>`).join('')}</div>
+  <div class="tw" style="margin-top:10px"><table><tr><th>월</th><th class="r">수입</th><th class="r">지출</th><th class="r">차액</th><th class="r">1인 식비</th></tr>${ms.map((o,i)=>`<tr><td>${o.m}월</td><td class="r">${won(T[i].inc)}</td><td class="r">${won(T[i].exp)}</td><td class="r ${T[i].net<0?'neg':''}">${won(T[i].net)}</td><td class="r">${T[i].servings&&T[i].buy?won(T[i].buy/T[i].servings):'—'}</td></tr>`).join('')}</table></div></div>`;
+  h+=`<div class="card"><h3>분류별 매입 금액</h3>${hb(cat,k=>k,won)}</div><div class="card"><h3>매입 금액이 큰 재료</h3>${hb(item,k=>S.ings[k]?.name||k,won)}</div><div class="card"><h3>자주 낸 메뉴</h3>${hb(freq,k=>S.dishes[k]?.name||k,v=>v+'회')}</div>`;
+  const tips=[];
+  if(topCat&&A.buy)tips.push(`매입의 ${Math.round(topCat[1]/A.buy*100)}%가 ${topCat[0]}입니다.`);
+  if(A.sv&&A.buy&&S.settings.budget)tips.push(A.buy/A.sv>S.settings.budget?`1인 평균 식비가 목표(${won(S.settings.budget)})보다 ${won(A.buy/A.sv-S.settings.budget)} 높습니다. 메뉴추천에서 예산에 맞춘 식단을 받아 보세요.`:`1인 평균 식비가 목표(${won(S.settings.budget)}) 안에 있습니다.`);
+  if(A.exp>A.inc&&A.exp)tips.push(`6개월간 지출이 수입보다 ${won(A.exp-A.inc)} 많습니다.`);
+  if(sun&&filled<sun)tips.push(`애찬헌금이 비어 있는 주가 ${sun-filled}번 있었습니다.`);
+  if(tips.length)h+=`<div class="card hl"><h3>한눈에 보기</h3><ul style="padding-left:18px">${tips.map(t=>`<li>${t}</li>`).join('')}</ul></div>`;
+  return h;
+};
+/* ───────── 관리자: 메뉴추천 ───────── */
+function gapWeeks(id,d,extra){let g=99;const t=pd(d).getTime();const chk=(x,ids)=>{if(x!==d&&ids.includes(id))g=Math.min(g,Math.abs(pd(x).getTime()-t)/6048e5)};for(const x in S.weeks)chk(x,S.weeks[x].dishes);for(const x in extra)chk(x,extra[x].dishes);return g}
+function stockFrac(d){let tot=0,cov=0;for(const k in d.ing){const g=S.ings[k];if(!g)continue;const c=d.ing[k]*g.price;tot+=c;if(g.stock>0)cov+=c*Math.min(1,g.stock/(d.ing[k]*S.settings.servings/100||1))}return tot?cov/tot:0}
+function recommend(dates,opt){
+  const out={},se=season(pd(dates[0]).getMonth()+1),jan=pd(dates[0]).getMonth()===0;
+  const ilp=dates.length>=3?Math.floor(Math.random()*dates.length):-1;
+  dates.forEach((d,i)=>{let best=null;const one=(jan&&i===0)||i===ilp;
+    for(let t=0;t<40;t++){const tags={},ds=[];let sc=0;
+      const pick=cat=>{let b=null,bs=-1e9,bt=[];for(const id in S.dishes){const x=S.dishes[id];if(x.cat!==cat)continue;const tg=[];let s=Math.random()*3;
+        if(!x.seasons)s+=1;else if(x.seasons.split(',').includes(se)){s+=3;tg.push('제철')}else s-=7;
+        if(cat!=='밥'&&cat!=='김치'){const g=gapWeeks(id,d,out);if(g<4)s-=8;else if(g>=8){s+=2;if(g<99)tg.push('오랜만')}}
+        const f=stockFrac(x);s+=2*f;if(f>=.5)tg.push('재고 활용');
+        if(jan&&i===0&&x.name==='떡국'){s+=10;tg.push('새해')}
+        if(s>bs){bs=s;b=id;bt=tg}}
+        if(b){ds.push(b);tags[b]=bt;sc+=bs}return b};
+      if(one){const m=pick('일품');if(m&&!NOSOUP.includes(S.dishes[m].name))pick('국')}else{pick('밥');pick('국');pick('주찬')}
+      pick('부찬');pick('김치');if(opt.dessert)pick('후식');
+      const cost=menuCost(ds);if(opt.budget&&cost>opt.budget)sc-=(cost-opt.budget)/opt.budget*25;
+      if(!best||sc>best.sc)best={dishes:ds,tags,cost,sc}}
+    out[d]=best});
+  return out;
+}
+VIEW.rec=()=>{
+  const o=curYm(),su=sundays(o.y,o.m),k=ymKey(o),bud=V.recOpt.budget??S.settings.budget;
+  let h=monthNav()+`<div class="card"><div class="row"><label class="sub">1인 목표 식비 <input class="n" type="number" min="0" step="100" value="${bud}" data-c="recBud"> 원</label><label class="sub"><input type="checkbox" ${V.recOpt.dessert?'checked':''} data-c="recDes"> 후식 포함</label><span class="sp"></span><button class="btn" data-a="recGo">${V.rec?.k===k?'전체 다시 추천':'추천 받기'}</button></div><p class="sub" style="margin-top:8px">제철 여부, 최근 4주 안에 낸 메뉴 피하기, 남은 재고 활용, 목표 식비를 함께 따져 주별 식단을 제안합니다. 한 달에 한 주는 일품요리로 구성합니다.</p></div>`;
+  if(V.rec?.k!==k)return h+'<p class="empty">‘추천 받기’를 누르면 '+o.m+'월 주별 메뉴를 제안합니다.</p>';
+  h+=su.map(d=>{const r=V.rec.w[d],cur=W(d).dishes;if(!r)return'';
+    return `<div class="card"><div class="row"><h3 style="margin:0">${md(d)} 주일</h3><span class="sp"></span><span class="sub">1인 약 <b class="${bud&&r.cost>bud?'neg':''}">${won(r.cost)}</b></span></div><ul class="menu-list" style="margin:8px 0">${r.dishes.map(id=>`<li><span>${S.dishes[id].cat}</span>${esc(S.dishes[id].name)}${r.tags[id].map(t=>`<em class="tag${t==='제철'?' g':''}">${t}</em>`).join('')}</li>`).join('')}</ul>
+    ${cur.length?`<p class="sub">현재 식단: ${cur.map(i=>esc(S.dishes[i]?.name||'')).join(', ')}</p>`:''}<div class="row" style="margin-top:8px"><button class="btn sec sm" data-a="recOne" data-d="${d}">이 주만 다시</button><span class="sp"></span><button class="btn sm" data-a="recApply" data-d="${d}">${cur.length?'이 식단으로 바꾸기':'식단에 넣기'}</button></div></div>`}).join('');
+  return h+'<button class="btn big" data-a="recApply">전체를 '+o.m+'월 식단에 넣기</button>';
+};
+/* ───────── 관리자: 설정 ───────── */
+VIEW.set=()=>{
+  const s=S.settings,f=(k,l,t='text',x='')=>`<label class="f">${l}<input type="${t}" value="${esc(s[k])}" data-c="setF" data-f="${k}" ${x}></label>`;
+  return `<h2>설정</h2>${s.pin===hash('1234')?'<div class="note">관리자 비밀번호가 기본값(1234)입니다. 아래에서 꼭 바꿔 주세요.</div>':''}
+  <div class="card">${f('church','교회 이름')}${f('servings','기본 식사 인원 (명)','number','min="1"')}${f('budget','1인 목표 식비 (원)','number','min="0" step="100"')}${f('slots','한 주에 받을 애찬헌금자 수','number','min="1" max="5"')}${f('guide','신도 안내 문구 (애찬헌금 표 위에 표시)')}${f('opening','시작 이월금 (원)','number','step="1000"')}</div>
+  <div class="card"><h3>관리자 비밀번호 변경</h3><div class="row"><input type="password" id="np" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><button class="btn sm" data-a="pin">변경</button></div></div>
+  <div class="card"><h3>자료 백업</h3><p class="sub" style="margin-bottom:10px">${REMOTE_URL?'서버와 동기화 중입니다. 모든 기기가 같은 자료를 봅니다.':'지금은 <b>이 기기에만</b> 저장됩니다. 신도들이 각자 휴대폰에서 같은 표를 보고 예약하려면 서버 연결이 필요합니다 (README 참고).'}</p><div class="row"><button class="btn sec" data-a="exp">백업 파일 내려받기</button><label class="btn sec" style="cursor:pointer">백업 불러오기<input type="file" accept=".json" hidden data-c="imp"></label><span class="sp"></span><button class="btn warn" data-a="reset">전체 초기화</button></div></div>`;
+};
+
+/* ───────── 대화상자 ───────── */
+const dlg=h=>{const d=$('#dlg');d.innerHTML=h;if(!d.open)d.showModal()};
+const dclose=()=>$('#dlg').close();
+const dfoot=(a,l='저장',del='')=>`<div class="row" style="margin-top:6px">${del}<span class="sp"></span><button class="btn sec" data-a="dclose">닫기</button><button class="btn" data-a="${a}">${l}</button></div>`;
+let ED=null;
+function dishDlg(){const d=ED.d,io=Object.entries(S.ings).map(([k,g])=>[k,g.name+' ('+g.unit+')']);
+  dlg(`<h3>${ED.id?'요리 수정':'새 요리'}</h3><label class="f">이름<input type="text" id="dn" value="${esc(d.name)}"></label><label class="f">분류<select id="dc">${CATS.map(c=>`<option ${c===d.cat?'selected':''}>${c}</option>`).join('')}</select></label>
+  <div class="f" style="margin-bottom:12px"><span class="sub">제철 (없으면 연중)</span><div class="row">${Object.entries(SEAS).map(([k,v])=>`<label><input type="checkbox" class="dse" value="${k}" ${d.seasons.split(',').includes(k)?'checked':''}> ${v}</label>`).join('')}</div></div>
+  <p class="sub">재료 — 100인분 기준량</p>${ED.rows.map((r,i)=>`<div class="row" style="margin:6px 0"><select class="dik" style="flex:1">${io.map(([k,n])=>`<option value="${k}" ${k===r[0]?'selected':''}>${esc(n)}</option>`).join('')}</select><input class="n diq" type="number" min="0" step="0.1" value="${r[1]}"><button class="btn warn sm" data-a="dishRow" data-i="${i}">×</button></div>`).join('')}
+  <button class="btn sec sm" data-a="dishRow">+ 재료 추가</button><div style="height:12px"></div>${dfoot('dishSave','저장',ED.id?'<button class="btn warn" data-a="dishDel">삭제</button>':'')}`)}
+function dishRead(){ED.d.name=$('#dn').value.trim();ED.d.cat=$('#dc').value;ED.d.seasons=[...document.querySelectorAll('.dse:checked')].map(x=>x.value).join(',');const ks=document.querySelectorAll('.dik'),qs=document.querySelectorAll('.diq');ED.rows=[...ks].map((k,i)=>[k.value,+qs[i].value||0])}
+
+/* ───────── 동작 ───────── */
+const A={
+  tab(el){V.tab=el.dataset.t;render();scrollTo(0,0)},
+  ym(el){V.ym[V.tab]=addM(curYm(),+el.dataset.n);render()},
+  week(el){V.week=el.dataset.d;render()},
+  dclose,
+  mode(){if(V.admin){V.admin=false;sessionStorage.removeItem('aechan-adm');render();return}
+    dlg(`<h3>관리자 로그인</h3><label class="f">비밀번호<input type="password" id="pw" autocomplete="current-password"></label>${dfoot('login','들어가기')}`);$('#pw').focus()},
+  login(){if(hash($('#pw').value)===S.settings.pin){V.admin=true;sessionStorage.setItem('aechan-adm','1');dclose();render()}else toast('비밀번호가 맞지 않습니다')},
+  // 식단
+  addDish(el){if(!el.value)return;const w=getW(el.dataset.d);if(!w.dishes.includes(el.value))w.dishes.push(el.value);commit('weeks',el.dataset.d);render()},
+  rmDish(el){getW(el.dataset.d).dishes.splice(+el.dataset.i,1);commit('weeks',el.dataset.d);render()},
+  wServ(el){getW(el.dataset.d).servings=Math.max(0,+el.value||0);commit('weeks',el.dataset.d);render()},
+  wNote(el){getW(el.dataset.d).note=el.value.trim();commit('weeks',el.dataset.d)},
+  goBuy(el){const d=pd(el.dataset.d);V.tab='buy';V.ym.buy={y:d.getFullYear(),m:d.getMonth()+1};V.week=el.dataset.d;render();scrollTo(0,0)},
+  dishMgr(){V.dishMgr=!V.dishMgr;render()},
+  dishEdit(el){const id=el.dataset.id,d=id?JSON.parse(JSON.stringify(S.dishes[id])):{name:'',cat:'주찬',seasons:'',ing:{}};ED={id,d,rows:Object.entries(d.ing)};dishDlg()},
+  dishRow(el){dishRead();if(el.dataset.i!==undefined)ED.rows.splice(+el.dataset.i,1);else ED.rows.push([Object.keys(S.ings)[0],1]);dishDlg()},
+  dishSave(){dishRead();if(!ED.d.name)return toast('이름을 적어 주세요');ED.d.ing={};ED.rows.forEach(([k,q])=>{if(q>0)ED.d.ing[k]=(ED.d.ing[k]||0)+q});const id=ED.id||'c'+uid();S.dishes[id]=ED.d;commit('dishes',id);dclose();render()},
+  dishDel(){if(!confirm('이 요리를 삭제할까요? 이미 짠 식단에서도 빠집니다.'))return;delete S.dishes[ED.id];commit('dishes',ED.id);for(const d in S.weeks){const w=S.weeks[d];if(w.dishes.includes(ED.id)){w.dishes=w.dishes.filter(x=>x!==ED.id);commit('weeks',d)}}dclose();render()},
+  // 매입
+  buySet(k,fn){const d=V.week,w=getW(d),r=buyRows(d).find(x=>x.k===k),b=w.buy[k]||(w.buy[k]={qty:r?r.qty:1,price:r?r.price:S.ings[k].price,done:false});fn(b);commit('weeks',d);render()},
+  buyQty(el){const k=el.dataset.k,q=Math.max(0,+el.value||0);A.buySet(k,b=>{if(b.done){S.ings[k].stock=num(S.ings[k].stock+q-b.qty);commit('ings',k)}b.qty=q})},
+  buyPrice(el){const k=el.dataset.k;A.buySet(k,b=>{b.price=Math.max(0,+el.value||0);if(b.done){S.ings[k].price=b.price;commit('ings',k)}})},
+  buyDone(el){const k=el.dataset.k;A.buySet(k,b=>{b.done=el.checked;S.ings[k].stock=num(S.ings[k].stock+(b.done?b.qty:-b.qty));if(b.done)S.ings[k].price=b.price;commit('ings',k)})},
+  buyAdd(el){if(el.value)A.buySet(el.value,()=>{})},
+  buyRm(el){const w=getW(V.week),b=w.buy[el.dataset.k];if(b?.done){S.ings[el.dataset.k].stock=num(S.ings[el.dataset.k].stock-b.qty);commit('ings',el.dataset.k)}delete w.buy[el.dataset.k];commit('weeks',V.week);render()},
+  useDo(){const d=V.week,w=getW(d),n=need(d);if(!confirm(md(d)+' 식단에 쓴 재료를 재고에서 뺄까요?'))return;w.used={};for(const k in n){const g=S.ings[k];if(!g)continue;const u=num(Math.min(Math.max(g.stock,0),n[k]));if(u>0){w.used[k]=u;g.stock=num(g.stock-u);commit('ings',k)}}w.used._=1;commit('weeks',d);render();toast('재고에서 차감했습니다')},
+  useUndo(){const d=V.week,w=getW(d);for(const k in w.used)if(S.ings[k]){S.ings[k].stock=num(S.ings[k].stock+w.used[k]);commit('ings',k)}delete w.used;commit('weeks',d);render()},
+  print(){print()},
+  // 재료
+  ingF(el){const g=S.ings[el.dataset.k];g[el.dataset.f]=+el.value||0;commit('ings',el.dataset.k);render()},
+  ingEdit(el){const k=el.dataset.k,g=k?S.ings[k]:{name:'',unit:'kg',price:0,cat:'채소',stock:0,min:0};ED={k};
+    dlg(`<h3>${k?'재료 수정':'새 재료'}</h3><label class="f">이름<input type="text" id="gn" value="${esc(g.name)}"></label><label class="f">분류<select id="gc">${ICATS.map(c=>`<option ${c===g.cat?'selected':''}>${c}</option>`).join('')}</select></label><label class="f">단위 (kg, 개, 단, 모, 판 …)<input type="text" id="gu" value="${esc(g.unit)}"></label><label class="f">단가 (단위당, 원)<input type="number" id="gp" min="0" step="100" value="${g.price}"></label>${dfoot('ingSave','저장',k?'<button class="btn warn" data-a="ingDel">삭제</button>':'')}`)},
+  ingSave(){const name=$('#gn').value.trim();if(!name)return toast('이름을 적어 주세요');const k=ED.k||'g'+uid();S.ings[k]=Object.assign(S.ings[k]||{stock:0,min:0},{name,cat:$('#gc').value,unit:$('#gu').value.trim()||'kg',price:+$('#gp').value||0});commit('ings',k);dclose();render()},
+  ingDel(){const used=Object.values(S.dishes).filter(d=>ED.k in d.ing).map(d=>d.name);if(used.length)return toast('레시피에서 쓰는 재료입니다: '+used.slice(0,3).join(', '));if(!confirm('이 재료를 삭제할까요?'))return;delete S.ings[ED.k];commit('ings',ED.k);dclose();render()},
+  // 헌금
+  offOpen(el){const d=el.dataset.d;ED={d};
+    dlg(`<h3>${md(d)} 애찬헌금 ${V.admin?'추가':'예약'}</h3><label class="f">이름 (가정·구역·부서 이름도 됩니다)<input type="text" id="on" value="${V.admin?'':esc(ME.name)}" maxlength="30"></label><label class="f">감사 제목 (선택)<input type="text" id="om" maxlength="60" placeholder="예: 생일 감사, 추도, 결혼기념"></label>${V.admin?'<label class="f">금액 (원)<input type="number" id="oa" min="0" step="10000" value="0"></label>':''}${dfoot('offSave',V.admin?'추가':'예약하기')}`);$('#on').focus()},
+  async offSave(){const name=$('#on').value.trim();if(!name)return toast('이름을 적어 주세요');const d=ED.d,memo=$('#om').value.trim(),amount=V.admin?+$('#oa').value||0:0;
+    if(!V.admin){await pull();if(offs(d).length>=(+S.settings.slots||1)){dclose();render();return toast('방금 다른 분이 먼저 예약하셨습니다')}}
+    const id=uid();(S.offerings[d]=S.offerings[d]||{})[id]={name,memo,amount,paid:false,by:V.admin?'admin':'member',at:Date.now()};
+    if(!V.admin){ME.name=name;ME.ids.push(id);store.set('aechan-me',ME)}
+    dclose();render();const ok=await rput('offerings/'+d+'/'+id,S.offerings[d][id]);saveLocal();if(ok)toast(V.admin?'추가했습니다':md(d)+' 애찬헌금을 예약했습니다. 감사합니다!')},
+  offRm(d,id){if(S.offerings[d])delete S.offerings[d][id];saveLocal();rput('offerings/'+d+'/'+id,null);render()},
+  offCancel(el){if(confirm('예약을 취소할까요?')){ME.ids=ME.ids.filter(x=>x!==el.dataset.id);store.set('aechan-me',ME);A.offRm(el.dataset.d,el.dataset.id)}},
+  offDel(el){if(confirm('이 헌금 내역을 삭제할까요?'))A.offRm(el.dataset.d,el.dataset.id)},
+  offUp(el,fn){const d=el.dataset.d,id=el.dataset.id,o=S.offerings[d]?.[id];if(!o)return;fn(o);saveLocal();rput('offerings/'+d+'/'+id,o);render()},
+  offAmt(el){A.offUp(el,o=>o.amount=Math.max(0,+el.value||0))},
+  offPaid(el){A.offUp(el,o=>o.paid=el.checked)},
+  // 결산
+  ledOpen(){const o=curYm(),t=today();dlg(`<h3>기타 수입·지출</h3><label class="f">날짜<input type="date" id="ld" value="${t.startsWith(ymKey(o))?t:ymKey(o)+'-01'}"></label><label class="f">구분<select id="lt"><option value="out">지출</option><option value="in">수입</option></select></label><label class="f">내용<input type="text" id="ls" placeholder="예: 가스비, 일회용품"></label><label class="f">금액 (원)<input type="number" id="la" min="0" step="1000"></label>${dfoot('ledSave')}`)},
+  ledSave(){const desc=$('#ls').value.trim(),amount=+$('#la').value||0,date=$('#ld').value;if(!desc||!amount||!date)return toast('날짜·내용·금액을 모두 적어 주세요');const id=uid();S.ledger[id]={date,type:$('#lt').value,desc,amount};commit('ledger',id);dclose();render()},
+  ledDel(el){if(confirm('삭제할까요?')){delete S.ledger[el.dataset.id];commit('ledger',el.dataset.id);render()}},
+  csv(){const o=curYm(),k=ymKey(o),R=[['날짜','구분','내용','수입','지출']];
+    sundays(o.y,o.m).forEach(d=>{offs(d).filter(x=>x.paid).forEach(x=>R.push([d,'애찬헌금',x.name,x.amount,'']));const w=W(d);for(const i in w.buy)if(w.buy[i].done&&S.ings[i])R.push([d,'식재료',S.ings[i].name+' '+num(w.buy[i].qty)+S.ings[i].unit,'',Math.round(w.buy[i].qty*w.buy[i].price)])});
+    Object.values(S.ledger).filter(l=>l.date.startsWith(k)).forEach(l=>R.push([l.date,'기타',l.desc,l.type==='in'?l.amount:'',l.type==='out'?l.amount:'']));
+    const t=totals(d=>d.startsWith(k));R.push(['','합계','',t.inc,t.exp]);
+    dl('애찬결산-'+k+'.csv','﻿'+R.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')},
+  // 추천
+  recBud(el){V.recOpt.budget=+el.value||0},
+  recDes(el){V.recOpt.dessert=el.checked},
+  recOpts(){return{budget:V.recOpt.budget??S.settings.budget,dessert:V.recOpt.dessert}},
+  recGo(){const o=curYm();V.rec={k:ymKey(o),w:recommend(sundays(o.y,o.m),A.recOpts())};render()},
+  recOne(el){const d=el.dataset.d,o=curYm(),all=sundays(o.y,o.m),others={};for(const x in V.rec.w)if(x!==d)others[x]=V.rec.w[x];
+    const save=S.weeks;S.weeks=Object.assign({},save);for(const x in others)S.weeks[x]={...W(x),dishes:[...W(x).dishes,...others[x].dishes]};
+    const prev=V.rec.w[d].dishes.join();let r;for(let i=0;i<6;i++){r=recommend(all,A.recOpts())[d];if(r.dishes.join()!==prev)break}S.weeks=save;V.rec.w[d]=r;render()},
+  recApply(el){const ds=el.dataset.d?[el.dataset.d]:Object.keys(V.rec.w);if(ds.some(d=>W(d).dishes.length)&&!confirm('이미 짜 둔 식단을 추천 식단으로 바꿀까요?'))return;
+    ds.forEach(d=>{getW(d).dishes=[...V.rec.w[d].dishes];commit('weeks',d)});toast('식단에 넣었습니다');if(!el.dataset.d){V.ym.plan=curYm();V.tab='plan'}render()},
+  // 설정
+  setF(el){const f=el.dataset.f;S.settings[f]=el.type==='number'?+el.value||0:el.value.trim();if(f==='slots')S.settings.slots=Math.min(5,Math.max(1,S.settings.slots));commit('settings');render()},
+  pin(){const v=$('#np').value;if(v.length<4)return toast('4자 이상으로 정해 주세요');S.settings.pin=hash(v);commit('settings');render();toast('비밀번호를 바꿨습니다')},
+  exp(){dl('애찬-백업-'+today()+'.json',JSON.stringify(S),'application/json')},
+  imp(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.settings||!x.dishes)throw 0;if(!confirm('지금 자료를 백업 파일 내용으로 모두 바꿀까요?'))return;S=normalize(x);saveLocal();rput('',S);render();toast('불러왔습니다')}catch(e){toast('백업 파일을 읽을 수 없습니다')}};r.readAsText(f)},
+  reset(){if(confirm('식단·매입·헌금·결산 자료를 모두 지웁니다. 되돌릴 수 없습니다. 계속할까요?')&&confirm('정말 초기화할까요?')){const pin=S.settings.pin;S=seed();S.settings.pin=pin;saveLocal();rput('',S);render()}},
+};
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&A[el.dataset.a])A[el.dataset.a](el,e)});
+document.addEventListener('change',e=>{const el=e.target.closest('[data-c]');if(el&&A[el.dataset.c])A[el.dataset.c](el,e)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pw'){e.preventDefault();A.login()}});
+render();
+if(REMOTE_URL){pull(true);setInterval(()=>{if(!document.hidden)pull()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
+</script>
+</body>
+</html>
