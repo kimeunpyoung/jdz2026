@@ -297,8 +297,8 @@ const DISH_SEED=`쌀밥|밥||rice:11
 열무김치비빔밥|일품|su|
 떡만두국|일품|fa,wi|
 곤드레밥|밥||
-어린이 소시지볶음|부찬||ham:2,oil:0.1
-치킨너겟|부찬||nugget:2.5,oil:0.5`;
+어린이 소시지볶음|부찬||ham:0.35,oil:0.05
+치킨너겟|부찬||nugget:0.7,oil:0.2`;
 const NOSOUP=['잔치국수','떡국','묵밥','떡만두국'];
 // 2026년 1~9월 수기 기록 (10월 없음): 날짜|실제 지출|메뉴|주일 메모|수량 메모
 const HIST=`2026-01-04|431400|떡국,콩나물무침,배추김치||떡국떡 30kg→35kg / 양지 4kg, 콩나물 3.5kg×3, 대파, 쪽파, 계란 2판, 표고 1kg
@@ -436,6 +436,7 @@ function normalize(s){
   if(!s.settings.h26o)applyHistoryOff(s);
   if(!s.settings.h26k){for(const k in b.ings)if(!s.ings[k])s.ings[k]=b.ings[k];const hv=new Set(Object.values(s.dishes).map(d=>d.name));for(const id in b.dishes)if(isKid(b.dishes[id])&&!hv.has(b.dishes[id].name))s.dishes[s.dishes[id]?'k'+id:id]=b.dishes[id];
     if(+s.settings.servings===100)s.settings.servings=130;for(const d in s.weeks)if(s.weeks[d].hist&&+s.weeks[d].servings===100)s.weeks[d].servings=130;s.settings.h26k=1}
+  if(!s.settings.h26q){for(const id in s.dishes){const d=s.dishes[id];if(d.name==='어린이 소시지볶음'&&d.ing.ham===2)d.ing={ham:.35,oil:.05};if(d.name==='치킨너겟'&&d.ing.nugget===2.5)d.ing={nugget:.7,oil:.2}}s.settings.h26q=1}
   if(!s.settings.h26s){for(const k in b.ings)if(!s.ings[k])s.ings[k]=b.ings[k];s.settings.h26s=1}
   if(!s.settings.h26r){for(const id in s.dishes){const d=s.dishes[id];if(!Object.keys(d.ing||{}).length){const g=guessDish(d.name,s.ings);if(Object.keys(g.ing).length){d.ing=g.ing;d.auto=true}}}s.settings.h26r=1}
   if(!s.settings.h26a){for(const d in s.offerings)for(const id in s.offerings[d]){const o=s.offerings[d][id];if(id.startsWith('h2026')&&!+o.amount&&o.name!=='교회 섬김'){o.amount=+s.settings.offerAmt||300000;o.paid=true}}s.settings.h26a=1}
