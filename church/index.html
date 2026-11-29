@@ -95,6 +95,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 @media(max-width:640px){.ing{grid-template-columns:1fr 1fr}.ing .nm{grid-row:1;grid-column:1}.ing .ed{grid-row:1;grid-column:2;justify-self:end}}
 .rc{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}.rc img{width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#eee;cursor:pointer;flex:0 0 auto}.rc .tn{flex:1;min-width:0}
 #cw{position:relative;display:inline-block;overflow:hidden;touch-action:none;line-height:0;border:1px solid var(--line);user-select:none}#ci{display:block;max-width:100%;max-height:52vh;pointer-events:none}#cb{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.5);pointer-events:none}#cb i{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--pri);border:3px solid #fff}#cb i:nth-child(1){left:-12px;top:-12px}#cb i:nth-child(2){right:-12px;top:-12px}#cb i:nth-child(3){left:-12px;bottom:-12px}#cb i:nth-child(4){right:-12px;bottom:-12px}
+.sb{border:1px solid var(--line);background:#fff;border-radius:18px;padding:7px 12px;margin:3px 4px 3px 0;cursor:pointer;font-size:.9rem}.sb small{color:var(--sub);font-size:.74rem}.sb.low{border-color:var(--bad);color:var(--bad)}.sb.in{background:var(--pri-l);color:var(--pri);cursor:default}
 a.cp{color:var(--pri);font-size:.82rem;white-space:nowrap}
 .note{background:var(--acc-l);border-radius:10px;padding:10px 12px;font-size:.88rem;margin-bottom:14px}
 td .vb .btn{display:block;margin:3px 0 3px auto}.show-s{display:none}.todo .am{margin-left:auto}
@@ -173,7 +174,20 @@ apple|사과|kg|6000|6
 watermelon|수박|통|20000|6
 banana|바나나|kg|3500|6
 ricecake|절편|kg|9000|6
-nugget|치킨너겟(냉동)|kg|9000|4`;
+nugget|치킨너겟(냉동)|kg|9000|4
+salt|소금|kg|1500|5
+pepper|후추|kg|30000|5
+sesameseed|참깨|kg|18000|5
+vinegar|식초|L|2500|5
+syrup|물엿·올리고당|kg|4000|5
+mirim|맛술|L|4000|5
+fishsauce|액젓|L|6000|5
+oyster|굴소스|kg|9000|5
+gukganjang|국간장|L|6000|5
+ssamjang|쌈장|kg|7000|5
+frying|튀김가루|kg|3000|5
+ketchup|케첩|kg|4500|5
+mayo|마요네즈|kg|7000|5`;
 // 이름|분류|제철|재료:100인분 기준량
 const DISH_SEED=`쌀밥|밥||rice:11
 잡곡밥|밥||rice:9,grain:2
@@ -422,6 +436,7 @@ function normalize(s){
   if(!s.settings.h26o)applyHistoryOff(s);
   if(!s.settings.h26k){for(const k in b.ings)if(!s.ings[k])s.ings[k]=b.ings[k];const hv=new Set(Object.values(s.dishes).map(d=>d.name));for(const id in b.dishes)if(isKid(b.dishes[id])&&!hv.has(b.dishes[id].name))s.dishes[s.dishes[id]?'k'+id:id]=b.dishes[id];
     if(+s.settings.servings===100)s.settings.servings=130;for(const d in s.weeks)if(s.weeks[d].hist&&+s.weeks[d].servings===100)s.weeks[d].servings=130;s.settings.h26k=1}
+  if(!s.settings.h26s){for(const k in b.ings)if(!s.ings[k])s.ings[k]=b.ings[k];s.settings.h26s=1}
   if(!s.settings.h26r){for(const id in s.dishes){const d=s.dishes[id];if(!Object.keys(d.ing||{}).length){const g=guessDish(d.name,s.ings);if(Object.keys(g.ing).length){d.ing=g.ing;d.auto=true}}}s.settings.h26r=1}
   if(!s.settings.h26a){for(const d in s.offerings)for(const id in s.offerings[d]){const o=s.offerings[d][id];if(id.startsWith('h2026')&&!+o.amount&&o.name!=='교회 섬김'){o.amount=+s.settings.offerAmt||300000;o.paid=true}}s.settings.h26a=1}
   return s;
@@ -566,6 +581,8 @@ VIEW.buy=()=>{
     h+='<p class="sub" style="margin-top:8px">매입량은 (필요량 − 현재 재고)를 올림한 값입니다. 구매에 체크하면 재고에 더해지고 결산 지출에 잡힙니다.</p>';}
   const ex=Object.entries(S.ings).filter(([k])=>!rows.some(r=>r.k===k));
   h+=`<div class="row noprint" style="margin-top:12px"><select data-c="buyAdd"><option value="">+ 다른 품목 추가</option>${ex.map(([k,g])=>`<option value="${k}">${esc(g.name)}</option>`).join('')}</select><span class="sp"></span>${rows.length?(w.used?`<span class="tag g">재고 차감 완료</span><button class="btn sec sm" data-a="useUndo">되돌리기</button>`:`<button class="btn sm" data-a="useDo">조리 완료 · 재고 차감</button>`):''}</div></div>`;
+  const sea=Object.entries(S.ings).filter(([k,g])=>g.cat==='양념');
+  h+=`<div class="card noprint"><h3>양념류 보충</h3><p class="sub" style="margin-bottom:8px">양념은 매주 조금씩 나눠 삽니다. 살 것을 누르면 이 주 매입 목록에 들어가고, 구매에 체크하면 재고와 지출에 잡힙니다. 최소 재고보다 적으면 빨갛게 표시됩니다.</p><div>${sea.map(([k,g])=>{const inL=rows.some(r=>r.k===k),low=g.min>0&&g.stock<g.min;return `<button class="sb${inL?' in':''}${low?' low':''}" data-a="buyAddK" data-k="${k}" ${inL?'disabled':''}>${inL?'✓ ':'+ '}${esc(g.name)} <small>재고 ${num(g.stock)}${esc(g.unit)}</small></button>`}).join('')}</div></div>`;
   return h;
 };
 /* ───────── 관리자: 재료 ───────── */
@@ -738,6 +755,7 @@ const A={
   buyPrice(el){const k=el.dataset.k;A.buySet(k,b=>{b.price=Math.max(0,+el.value||0);if(b.done){S.ings[k].vprice=b.price;commit('ings',k)}})},
   buyDone(el){const k=el.dataset.k;A.buySet(k,b=>{b.done=el.checked;S.ings[k].stock=num(S.ings[k].stock+(b.done?b.qty:-b.qty));if(b.done)S.ings[k].vprice=b.price;commit('ings',k)})},
   buyAdd(el){if(el.value)A.buySet(el.value,()=>{})},
+  buyAddK(el){A.buySet(el.dataset.k,()=>{});toast(S.ings[el.dataset.k].name+'을(를) 매입 목록에 넣었습니다')},
   buyRm(el){const w=getW(V.week),b=w.buy[el.dataset.k];if(b?.done){S.ings[el.dataset.k].stock=num(S.ings[el.dataset.k].stock-b.qty);commit('ings',el.dataset.k)}delete w.buy[el.dataset.k];commit('weeks',V.week);render()},
   useDo(){const d=V.week,w=getW(d),n=need(d);if(!confirm(md(d)+' 식단에 쓴 재료를 재고에서 뺄까요?'))return;w.used={};for(const k in n){const g=S.ings[k];if(!g)continue;const u=num(Math.min(Math.max(g.stock,0),n[k]));if(u>0){w.used[k]=u;g.stock=num(g.stock-u);commit('ings',k)}}w.used._=1;commit('weeks',d);render();toast('재고에서 차감했습니다')},
   useUndo(){const d=V.week,w=getW(d);for(const k in w.used)if(S.ings[k]){S.ings[k].stock=num(S.ings[k].stock+w.used[k]);commit('ings',k)}delete w.used;commit('weeks',d);render()},
