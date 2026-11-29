@@ -9,8 +9,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="혜성 애찬">
-<title>혜성감리교회 식당 애찬</title>
+<meta name="apple-mobile-web-app-title" content="혜성교회애찬">
+<title>혜성교회애찬</title>
 <style>
 :root{--bg:#f7f4ee;--card:#fff;--ink:#26302b;--sub:#6b756f;--line:#e4dfd4;--pri:#624ead;--pri-d:#4f3d94;--pri-l:#efecf8;--acc:#c8691f;--acc-l:#fbeede;--bad:#b3392f;--bad-l:#fbeae8;--ok:#2f6b4f}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -536,7 +536,7 @@ function curYm(){if(!V.ym[V.tab]){const t=pd(nextSunday());let o={y:t.getFullYea
 const monthNav=()=>{const o=curYm();return `<div class="mnav"><button data-a="ym" data-n="-1" aria-label="이전 달">‹</button><b>${o.y}년 ${o.m}월</b><button data-a="ym" data-n="1" aria-label="다음 달">›</button></div>`};
 function render(){
   const tabs=V.owner?[...TABS_A.slice(0,-1),['appr','결재'],TABS_A.at(-1)]:V.admin?TABS_A:V.appr?[['appr','결재']]:TABS_M;if(!tabs.some(t=>t[0]===V.tab))V.tab=tabs[0][0];
-  document.title=S.settings.church+' 애찬';
+  document.title='혜성교회애찬';
   $('#hT').innerHTML='사회봉사부 애찬팀<small>'+(V.owner?'팀원 · 김은평':V.admin?'담당자':V.appr?AK[V.ak]+' 결재':'주일 애찬 안내')+'</small>';
   $('#hM').textContent=!V.role?'관리자':V.asMember?'관리자 화면':'교인 화면';
   $('#nav').innerHTML=tabs.map(t=>`<button class="${t[0]===V.tab?'on':''}" data-a="tab" data-t="${t[0]}">${t[1]}</button>`).join('');
