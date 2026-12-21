@@ -45,6 +45,12 @@ def mesh_from(name, verts, faces, mat, smooth=True, merge=True):
     me.materials.append(mat)
     return me
 
+PLATE_T = 0.001  # 판 두께 1t
+
+def thicken(bm, faces):
+    """면을 뒤쪽(법선 반대)으로 1t 두께의 판으로 만듦"""
+    bmesh.ops.solidify(bm, geom=list(faces), thickness=PLATE_T)
+
 LEAF_L, LEAF_W = 0.100, 0.058
 
 def leaf_hw(y):
@@ -107,6 +113,7 @@ def leaf_mesh():
             bm.faces.new((grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]))
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
     bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-8)
+    thicken(bm, bm.faces)
     # 주맥 (밑동에서 끝까지)
     ridge_strip(bm, [(0.0, -L / 2 + 0.004 + (L - 0.010) * k / 24) for k in range(25)], 0.0024, 0.0010, 0.0010, 0.0004)
     # 측맥: 한쪽 5줄, 주맥에서 나와 잎끝 쪽으로 휘어 가장자리 가까이까지
@@ -169,6 +176,7 @@ def flower_mesh():
             faces.append((v(k, m), v(k + 1, m), v(k + 1, m + 1), v(k, m + 1)))
     me = mesh_from("스텐꽃", verts, faces, M_FLOWER)
     bm = bmesh.new(); bm.from_mesh(me)
+    thicken(bm, bm.faces)
     # 중앙 볼트 머리
     bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=10, radius=1.0,
                               matrix=Matrix.Translation((0, 0, H0 + 0.004)) @ Matrix.Diagonal((0.009, 0.009, 0.0095, 1)))
@@ -248,6 +256,7 @@ def butterfly_mesh():
             for k in range(nr - 1):
                 for m in range(n):
                     face([rings[k][m], rings[k + 1][m], rings[k + 1][(m + 1) % n], rings[k][(m + 1) % n]])
+    thicken(bm, bm.faces)
     # 가는 몸통·머리·더듬이
     bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=12, radius=1.0,
                               matrix=Matrix.Translation((0, -0.004, 0.004)) @ Matrix.Diagonal((0.0055, 0.052, 0.006, 1)))
