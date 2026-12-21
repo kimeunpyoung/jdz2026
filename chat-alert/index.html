@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>채팅 알림</title>
+<style>
+:root{--bg:#eef0ec;--ink:#1d211c;--sub:#5c635a;--mine:#2f5d46}
+@media (prefers-color-scheme:dark){:root{--bg:#151815;--ink:#eceee9;--sub:#a5ada3;--mine:#3c7558}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,"Noto Sans KR",sans-serif}
+main{max-width:360px;margin:0 auto;padding:20vh 24px 24px}
+h1{font-size:22px;margin:0 0 8px}
+p{color:var(--sub);margin:0 0 20px}
+button,a{display:block;box-sizing:border-box;width:100%;padding:13px;border:0;border-radius:10px;background:var(--mine);color:#fff;font:inherit;text-align:center;text-decoration:none}
+button:disabled{opacity:.5}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>채팅 알림</h1>
+  <p id="msg" role="status"></p>
+  <button id="go" hidden>알림 허용</button>
+  <a id="chat" hidden>채팅 열기</a>
+</main>
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const say = (t) => { $('msg').textContent = t; };
+  const isApp = (u) => /^https:\/\/script\.google\.com\/(a\/[\w.-]+\/)?macros\/(u\/\d+\/)?s\/[\w-]+\/exec$/.test(u || '');
+  const showChat = (u) => { $('chat').href = u; $('chat').hidden = false; };
+
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    return say('이 브라우저에서는 알림을 쓸 수 없습니다. 이 페이지를 크롬에서 열어 주세요.');
+  }
+  const q = new URLSearchParams(location.hash.slice(1));
+  const code = q.get('code'), key = q.get('key'), app = q.get('app');
+  const cache = await caches.open('chat-alert');
+
+  if (!code || !key || !isApp(app)) {
+    const saved = await cache.match('app-url');
+    if (saved) { showChat(await saved.text()); return say('알림 설정이 저장되어 있습니다. 알림이 오지 않으면 채팅의 설정에서 「알림 켜기」를 다시 눌러 주세요.'); }
+    return say('채팅의 설정에서 「알림 켜기」를 눌러 들어와 주세요.');
+  }
+  say('새 메시지가 오면 이 폰에 알려 드립니다. 알림에는 대화 내용이 나오지 않습니다.');
+  $('go').hidden = false;
+
+  $('go').onclick = async () => {
+    $('go').disabled = true;
+    try {
+      if (await Notification.requestPermission() !== 'granted') {
+        throw new Error('알림이 막혀 있습니다. 주소창 왼쪽 아이콘을 눌러 「권한」에서 알림을 허용한 뒤 다시 눌러 주세요.');
+      }
+      say('알림을 켜는 중입니다.');
+      await navigator.serviceWorker.register('sw.js');
+      const reg = await navigator.serviceWorker.ready;
+      const opt = { userVisibleOnly: true, applicationServerKey: key };
+      const sub = await reg.pushManager.subscribe(opt).catch(async (e) => {
+        const old = await reg.pushManager.getSubscription();   // 예전 열쇠로 등록된 경우
+        if (!old) throw e;
+        await old.unsubscribe();
+        return reg.pushManager.subscribe(opt);
+      });
+      await cache.put('app-url', new Response(app));
+      // text/plain이어야 Apps Script가 받을 수 있음
+      const res = await fetch(app, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code, endpoint: sub.endpoint }) });
+      const r = await res.json();
+      if (!r.ok) throw new Error(r.error);
+      history.replaceState(null, '', location.pathname);
+      $('go').hidden = true;
+      showChat(app);
+      say(r.sent ? '알림을 켰습니다. 확인용 알림이 곧 하나 올 것입니다.' : '등록은 했지만 확인용 알림을 보내지 못했습니다.');
+    } catch (e) {
+      say(e instanceof TypeError ? '연결하지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요.' : e.message);
+      $('go').disabled = false;
+    }
+  };
+})();
+</script>
+</body>
+</html>
